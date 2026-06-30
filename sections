@@ -1,0 +1,2245 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Εξερευνητής Grover &amp; Κωνικών Τομών</title>
+<style>
+  :root{
+    --bg:#ffffff;
+    --bg2:#ffffff;
+    --panel:#ffffff;
+    --panel2:#f7f7f5;
+    --line:#e2e0d8;
+    --ink:#26241d;
+    --ink-dim:#6b6656;
+    --cyan:#0f8a82;
+    --amber:#b9711a;
+    --magenta:#a8366b;
+    --green:#3f8f4f;
+    --circle:#0f8a82;
+    --parabola:#b9711a;
+    --hyperbola:#a8366b;
+    --serif:'Iowan Old Style','Palatino Linotype',Georgia,'Times New Roman',serif;
+    --mono:'SFMono-Regular',Consolas,'Liberation Mono',Menlo,monospace;
+    --sans:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:var(--sans);}
+  body{
+    background:
+      radial-gradient(1200px 600px at 80% -10%, rgba(94,227,216,0.08), transparent 60%),
+      radial-gradient(900px 500px at -10% 110%, rgba(232,121,168,0.07), transparent 60%),
+      var(--bg);
+    min-height:100vh;
+    padding:0 0 60px 0;
+  }
+  .wrap{max-width:1180px;margin:0 auto;padding:0 22px;}
+
+  /* HEADER */
+  header.hero{
+    padding:48px 22px 30px 22px;
+    border-bottom:1px solid var(--line);
+    position:relative;
+    overflow:hidden;
+  }
+  header.hero .wrap{display:flex;flex-direction:column;gap:6px;position:relative;z-index:2;}
+  .eyebrow{
+    font-family:var(--mono);
+    font-size:12px;
+    letter-spacing:.18em;
+    text-transform:uppercase;
+    color:var(--cyan);
+  }
+  h1.title{
+    font-family:var(--serif);
+    font-weight:600;
+    font-size:clamp(28px,4.2vw,46px);
+    margin:4px 0 6px 0;
+    line-height:1.08;
+    letter-spacing:-.01em;
+  }
+  h1.title em{color:var(--amber);font-style:normal;}
+  .subtitle{color:var(--ink-dim);font-size:15.5px;max-width:680px;line-height:1.55;}
+  .braid{
+    position:absolute;right:-60px;top:-40px;width:420px;height:420px;
+    opacity:.55;pointer-events:none;
+  }
+
+  /* NAV */
+  nav.steps{
+    position:sticky;top:0;z-index:50;
+    background:rgba(255,255,255,0.92);
+    backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--line);
+  }
+  nav.steps .wrap{display:flex;gap:4px;overflow-x:auto;padding:0 22px;}
+  nav.steps button{
+    appearance:none;border:none;background:none;color:var(--ink-dim);
+    font-family:var(--sans);font-size:13.5px;font-weight:600;
+    padding:16px 16px 13px 16px;cursor:pointer;white-space:nowrap;
+    border-bottom:3px solid transparent;transition:.15s color,.15s border-color;
+    display:flex;align-items:center;gap:8px;
+  }
+  nav.steps button .num{
+    font-family:var(--mono);font-size:11px;color:inherit;opacity:.6;
+  }
+  nav.steps button:hover{color:var(--ink);}
+  nav.steps button.active{color:var(--ink);border-bottom-color:var(--cyan);}
+
+  /* SECTIONS */
+  section.panel{display:none;padding:38px 22px 10px 22px;}
+  section.panel.active{display:block;animation:fade .35s ease;}
+  @keyframes fade{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:translateY(0);}}
+
+  h2.h2{
+    font-family:var(--serif);font-size:26px;font-weight:600;margin:0 0 6px 0;
+    display:flex;align-items:baseline;gap:10px;
+  }
+  h2.h2 .tag{font-family:var(--mono);font-size:12px;color:var(--ink-dim);font-weight:400;}
+  p.lede{color:var(--ink-dim);font-size:15px;max-width:760px;line-height:1.6;margin:0 0 26px 0;}
+
+  .grid2{display:grid;grid-template-columns:1.1fr 1fr;gap:24px;align-items:start;}
+  @media(max-width:880px){.grid2{grid-template-columns:1fr;}}
+
+  .card{
+    background:linear-gradient(180deg,var(--panel),var(--panel2));
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:22px;
+  }
+  .card h3{font-family:var(--serif);font-size:18px;margin:0 0 12px 0;font-weight:600;}
+  .card.thin{padding:16px 20px;}
+
+  .controls{display:flex;flex-wrap:wrap;gap:18px;align-items:center;margin-bottom:14px;}
+  .ctrl-label{font-size:12.5px;color:var(--ink-dim);display:flex;flex-direction:column;gap:6px;min-width:160px;}
+  .ctrl-label .val{font-family:var(--mono);color:var(--cyan);font-size:13px;}
+  input[type=range]{width:100%;accent-color:var(--cyan);}
+  button.btn{
+    appearance:none;border:1px solid var(--line);background:var(--panel2);
+    color:var(--ink);padding:9px 16px;border-radius:8px;font-size:13px;font-weight:600;
+    cursor:pointer;transition:.15s all;font-family:var(--sans);
+  }
+  button.btn:hover{border-color:var(--cyan);color:var(--cyan);}
+  button.btn.primary{background:var(--cyan);color:#06241f;border-color:var(--cyan);}
+  button.btn.primary:hover{background:#7eece2;}
+  .btnrow{display:flex;gap:8px;flex-wrap:wrap;}
+
+  svg{display:block;width:100%;height:auto;}
+  .axis{stroke:var(--line);stroke-width:1;}
+  .gridline{stroke:#1a2944;stroke-width:1;}
+
+  table.datatab{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:13px;}
+  table.datatab th,table.datatab td{padding:7px 9px;text-align:center;border-bottom:1px solid var(--line);}
+  table.datatab th{color:var(--ink-dim);font-weight:600;font-size:11.5px;letter-spacing:.04em;text-transform:uppercase;}
+  table.datatab td.hl{color:var(--green);font-weight:700;}
+
+  .callout{
+    border-left:3px solid var(--amber);
+    background:rgba(185,113,26,0.07);
+    padding:12px 16px;border-radius:0 8px 8px 0;
+    font-size:13.5px;color:var(--ink-dim);line-height:1.55;margin-top:14px;
+  }
+  .callout b{color:var(--amber);}
+  .callout.q{border-left-color:var(--cyan);background:rgba(15,138,130,0.07);}
+  .callout.q b{color:var(--cyan);}
+
+  .pill{
+    display:inline-flex;align-items:center;gap:6px;
+    font-family:var(--mono);font-size:11.5px;padding:4px 10px;border-radius:99px;
+    border:1px solid var(--line);color:var(--ink-dim);
+  }
+  .dot{width:8px;height:8px;border-radius:50%;}
+
+  .formula{
+    font-family:var(--serif);font-style:italic;font-size:17px;color:var(--ink);
+    background:var(--bg2);border:1px solid var(--line);border-radius:8px;
+    padding:10px 14px;display:inline-block;margin:4px 0;
+  }
+
+  .qubit-vis-wrap{display:flex;justify-content:center;}
+  .legend-row{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;}
+
+  .level-tabs{display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap;}
+  .level-tabs button{
+    appearance:none;border:1px solid var(--line);background:var(--panel2);color:var(--ink-dim);
+    padding:8px 14px;border-radius:8px;font-size:12.5px;font-weight:600;cursor:pointer;font-family:var(--sans);
+  }
+  .level-tabs button.active{color:var(--bg);background:var(--cyan);border-color:var(--cyan);}
+  .level-body{display:none;}
+  .level-body.active{display:block;animation:fade .25s ease;}
+
+  .stepper{display:flex;gap:6px;margin-bottom:16px;}
+  .stepper .s{flex:1;height:4px;background:var(--line);border-radius:99px;overflow:hidden;}
+  .stepper .s i{display:block;height:100%;width:0;background:var(--cyan);transition:.3s width;}
+
+  footer.foot{
+    margin-top:60px;padding:26px 22px;border-top:1px solid var(--line);
+    color:var(--ink-dim);font-size:12.5px;text-align:center;font-family:var(--mono);
+  }
+
+  .conic-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;}
+  @media(max-width:880px){.conic-grid{grid-template-columns:1fr;}}
+  .conic-card{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--panel);cursor:pointer;transition:.15s border-color;}
+  .conic-card:hover{border-color:var(--cyan);}
+  .conic-card.selected{border-color:var(--cyan);box-shadow:0 0 0 1px var(--cyan);}
+  .conic-card h4{margin:0 0 6px 0;font-family:var(--serif);font-size:15px;}
+  .conic-card .eps{font-family:var(--mono);font-size:12px;color:var(--ink-dim);}
+
+  code.inline{font-family:var(--mono);background:var(--bg2);padding:1px 6px;border-radius:4px;color:var(--cyan);font-size:.92em;}
+
+  .answer-reveal{margin-top:10px;}
+  .answer-reveal summary{cursor:pointer;color:var(--cyan);font-size:13px;font-weight:600;}
+  .answer-reveal[open] summary{margin-bottom:8px;}
+  .answer-body{font-size:13.5px;color:var(--ink-dim);line-height:1.6;}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <marker id="arrowCyan" markerWidth="10" markerHeight="10" refX="6" refY="3" orient="auto">
+      <path d="M0,0 L6,3 L0,6 Z" fill="#0f8a82"/>
+    </marker>
+    <marker id="arrowAmber" markerWidth="10" markerHeight="10" refX="6" refY="3" orient="auto">
+      <path d="M0,0 L6,3 L0,6 Z" fill="#b9711a"/>
+    </marker>
+    <marker id="arrowGreen" markerWidth="10" markerHeight="10" refX="6" refY="3" orient="auto">
+      <path d="M0,0 L6,3 L0,6 Z" fill="#3f8f4f"/>
+    </marker>
+    <pattern id="gridSmall" width="20" height="20" patternUnits="userSpaceOnUse">
+      <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#eceadf" stroke-width="1"/>
+    </pattern>
+  </defs>
+</svg>
+
+
+<header class="hero">
+  <div class="wrap">
+    <div class="eyebrow">Reversed Bridge · Αναλυτική Γεωμετρία × Κβαντική Πληροφορία</div>
+    <h1 class="title">Από το <em>qubit</em> στις κωνικές τομές</h1>
+    <p class="subtitle">Διαδραστικό εργαλείο τάξης: ανακαλύψτε τον κύκλο, την παραβολή και την υπερβολή — μαζί με τις εφαπτόμενές τους — μέσα από τη γεωμετρία του αλγορίθμου του Grover.</p>
+  </div>
+</header>
+
+<nav class="steps" id="stepsNav">
+  <div class="wrap">
+    <button data-target="s0" class="active"><span class="num">01</span> Τι είναι Qubit</button>
+    <button data-target="s1"><span class="num">02</span> Αλγόριθμος Grover</button>
+    <button data-target="s2"><span class="num">03</span> Ανακαλύπτοντας τις Κωνικές</button>
+    <button data-target="s3"><span class="num">04</span> Εφαπτόμενες</button>
+    <button data-target="s4"><span class="num">05</span> Σύνοψη</button>
+  </div>
+</nav>
+
+<div class="wrap">
+
+<!-- ================= SECTION 0: QUBIT ================= -->
+<section class="panel active" id="s0">
+  <h2 class="h2">Τι είναι ένα qubit; <span class="tag">δραστηριότητα ανακάλυψης 1</span></h2>
+  <p class="lede">Ένα κλασικό bit είναι 0 ή 1. Ένα <b>qubit</b> μπορεί να βρίσκεται σε <i>υπέρθεση</i> και των δύο καταστάσεων ταυτόχρονα — περιγράφεται από δύο αριθμούς, α και β, που λένε «πόση πιθανότητα» έχει για κάθε κατάσταση.</p>
+
+  <div class="grid2">
+    <div class="card">
+      <h3>Η κατάσταση του qubit</h3>
+      <p style="color:var(--ink-dim);font-size:14px;line-height:1.6;">Σύρε τη γωνία θ για να αλλάξεις την κατάσταση του qubit. Το βέλος δείχνει το διάνυσμα κατάστασης πάνω στον μοναδιαίο κύκλο.</p>
+      <div class="controls">
+        <label class="ctrl-label">Γωνία θ <span class="val" id="qubitThetaVal">30°</span>
+          <input type="range" id="qubitTheta" min="0" max="90" value="30" step="1">
+        </label>
+      </div>
+      <div class="qubit-vis-wrap"><svg id="qubitSvg" viewBox="0 0 360 320"></svg></div>
+      <div class="legend-row">
+        <span class="pill"><span class="dot" style="background:var(--cyan)"></span>α = sin θ (πιθανότητα-πλάτος για |1⟩)</span>
+        <span class="pill"><span class="dot" style="background:var(--amber)"></span>β = cos θ (πιθανότητα-πλάτος για |0⟩)</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Ο κανόνας του Born</h3>
+      <p style="color:var(--ink-dim);font-size:14px;line-height:1.6;">Η πιθανότητα να «βρούμε» το qubit σε κάθε κατάσταση όταν το μετρήσουμε είναι α² και β². Το άθροισμα όλων των πιθανοτήτων πρέπει να κάνει πάντα 100%.</p>
+      <div style="margin:14px 0;">
+        <div class="formula">|ψ⟩ = α|1⟩ + β|0⟩, &nbsp; α² + β² = 1</div>
+      </div>
+      <table class="datatab" id="qubitTable">
+        <thead><tr><th>θ</th><th>α = sin θ</th><th>β = cos θ</th><th>α² + β²</th></tr></thead>
+        <tbody id="qubitTableBody"></tbody>
+      </table>
+      <p style="color:var(--ink-dim);font-size:12px;margin-top:6px;">Πάτησε πάνω σε μια γραμμή για να μεταφερθεί ο δρομέας εκεί.</p>
+      <div class="callout q">
+        <b>Ερώτηση:</b> Όσο αλλάζεις το θ με τον δρομέα, η τελευταία στήλη αλλάζει ποτέ; Τι σχήμα νομίζεις ότι «ζωγραφίζει» η άκρη του βέλους καθώς κινείς το θ από 0° έως 90°;
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= SECTION 1: GROVER ================= -->
+<section class="panel" id="s1">
+  <h2 class="h2">Ο αλγόριθμος του Grover <span class="tag">δραστηριότητα ανακάλυψης 2</span></h2>
+  <p class="lede">Φανταστείτε μια άσφαιρη βιβλιοθήκη με N βιβλία, και ψάχνετε ένα συγκεκριμένο. Ο Grover δεν κοιτάζει βιβλίο-βιβλίο· <b>περιστρέφει</b> μια κατάσταση σταδιακά πιο κοντά στη λύση, βήμα-βήμα.</p>
+
+  <div class="grid2">
+    <div class="card">
+      <h3>Η περιστροφή προς τη λύση</h3>
+      <div class="controls">
+        <label class="ctrl-label">Μέγεθος χώρου αναζήτησης N <span class="val" id="groverNVal">100</span>
+          <input type="range" id="groverN" min="4" max="400" value="100" step="1">
+        </label>
+        <label class="ctrl-label">Βήμα k <span class="val" id="groverKVal">0</span>
+          <input type="range" id="groverK" min="0" max="20" value="0" step="1">
+        </label>
+      </div>
+      <div class="btnrow" style="margin-bottom:10px;">
+        <button class="btn primary" id="groverPlay">▶ Αναπαραγωγή βημάτων</button>
+        <button class="btn" id="groverReset">↺ Επαναφορά</button>
+      </div>
+      <div class="qubit-vis-wrap"><svg id="groverSvg" viewBox="0 0 380 340"></svg></div>
+      <div class="card thin" style="margin-top:14px;background:var(--panel2);">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px;">
+          <span style="font-size:12.5px;color:var(--ink-dim);">Πιθανότητα επιτυχίας P(k) = α<sub>k</sub>²</span>
+          <span class="val" id="groverProbVal" style="font-family:var(--mono);color:var(--cyan);font-size:14px;font-weight:700;">0%</span>
+        </div>
+        <svg id="groverProbSvg" viewBox="0 0 380 90" style="width:100%;height:auto;"></svg>
+        <p id="groverOvershootNote" style="color:var(--ink-dim);font-size:12px;margin:8px 0 0 0;"></p>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Κλασικά vs Κβαντικά βήματα</h3>
+      <p style="color:var(--ink-dim);font-size:14px;line-height:1.6;">Ένας κλασικός υπολογιστής χρειάζεται κατά μέσο όρο N/2 ελέγχους. Ο Grover χρειάζεται μόνο περίπου (π/4)√N βήματα.</p>
+      <table class="datatab">
+        <thead><tr><th>N</th><th>Κλασικά C<sub>cl</sub></th><th>Grover C<sub>qu</sub> ≈√N</th></tr></thead>
+        <tbody id="groverComplexTable"></tbody>
+      </table>
+      <div class="formula" style="margin-top:12px;">|ψ⟩ = α|w⟩ + β|s′⟩, &nbsp; α<sub>k</sub>=sin((2k+1)θ), β<sub>k</sub>=cos((2k+1)θ)</div>
+      <div class="callout q">
+        <b>Ερώτηση:</b> Καθώς αλλάζεις το βήμα k, το σημείο (α<sub>k</sub>, β<sub>k</sub>) μετακινείται. Μένει πάντα πάνω στην ίδια καμπύλη; Ποια;
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:24px;">
+    <h3>Ο αλγόριθμος βήμα-βήμα (ψευδοκώδικας)</h3>
+    <ol style="color:var(--ink-dim);font-size:14px;line-height:1.95;padding-left:22px;margin:0 0 16px 0;">
+      <li><b style="color:var(--ink);">Αρχικοποίηση.</b> Φέρε το σύστημα σε ομοιόμορφη υπέρθεση όλων των N καταστάσεων: κάθε μία έχει πλάτος 1/√N. Ισοδύναμα, ξεκινάμε με γωνία k=0, άρα φ₀=θ, όπου sinθ = 1/√N.</li>
+      <li><b style="color:var(--ink);">Μαντείο (Oracle).</b> «Σημαδεύει» τη λύση |w⟩ αντιστρέφοντας το πρόσημό της — γεωμετρικά, αυτό είναι ανάκλαση γύρω από το |s′⟩.</li>
+      <li><b style="color:var(--ink);">Διάχυση (Diffusion).</b> Ανακλά την κατάσταση γύρω από τον αρχικό μέσο όρο — γεωμετρικά, δεύτερη ανάκλαση. Οι δύο διαδοχικές ανακλάσεις ισοδυναμούν με μία περιστροφή κατά γωνία 2θ προς το |w⟩.</li>
+      <li><b style="color:var(--ink);">Επανάληψη.</b> Επανέλαβε τα βήματα 2–3 περίπου k<sub>opt</sub> ≈ (π/4)√N φορές — όσες χρειάζονται ώστε η συνολική γωνία (2k+1)θ να πλησιάσει τις 90°.</li>
+      <li><b style="color:var(--ink);">Μέτρηση.</b> Μέτρησε το σύστημα. Με πιθανότητα α<sub>k</sub>² ≈ 1 θα «διαβάσεις» τη λύση |w⟩.</li>
+    </ol>
+    <div class="callout q" style="margin-bottom:0;">
+      <b>Γιατί σταματάμε στο k<sub>opt</sub>;</b> Κάθε επανάληψη περιστρέφει κατά 2θ. Αν συνεχίσουμε πέρα από τις 90°, η κατάσταση «προσπερνά» τη λύση και η πιθανότητα ξαναπέφτει (δες το «Υπερπεριστροφή!» παραπάνω). Το σωστό πλήθος επαναλήψεων δεν είναι εικασία — προκύπτει από τη γεωμετρία.
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:20px;">
+    <h3>Λυμένο παράδειγμα (όπως στο βιβλίο)</h3>
+    <p style="color:var(--ink-dim);font-size:14px;line-height:1.6;margin-top:0;">
+      <b style="color:var(--ink);">Εκφώνηση:</b> Μια βιβλιοθήκη έχει N=16 βιβλία σε τυχαία σειρά. Θέλουμε να βρούμε ένα συγκεκριμένο βιβλίο. Πόσες επαναλήψεις του Grover χρειάζονται, και ποια είναι η πιθανότητα επιτυχίας σε κάθε βήμα;
+    </p>
+    <div class="grid2">
+      <div>
+        <p style="color:var(--ink-dim);font-size:13.5px;line-height:1.85;">
+          <b style="color:var(--ink);">Λύση.</b><br>
+          1) sinθ = 1/√N = 1/√16 = 1/4 = 0.25 ⇒ θ = arcsin(0.25) ≈ 14.48°<br>
+          2) Βέλτιστο πλήθος επαναλήψεων: k<sub>opt</sub> ≈ (π/4)√16 = (π/4)·4 ≈ 3.14 → στρογγυλοποιούμε σε <b style="color:var(--ink);">k = 3</b> επαναλήψεις.<br>
+          3) Σε κάθε βήμα k, η πιθανότητα επιτυχίας είναι P(k) = sin²((2k+1)θ).<br>
+          4) Συγκρίνουμε: ο κλασικός αλγόριθμος θα χρειαζόταν κατά μέσο όρο N/2 = 8 ελέγχους — ο Grover χρειάζεται μόλις 3 επαναλήψεις.
+        </p>
+      </div>
+      <div>
+        <table class="datatab" id="groverExampleTable">
+          <thead><tr><th>k</th><th>φ=(2k+1)θ</th><th>α_k=sinφ</th><th>P(k)=α_k²</th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <p style="color:var(--ink-dim);font-size:12.5px;margin-top:8px;">Παρατήρησε: στο k=3 η πιθανότητα είναι ήδη πάνω από 95% — πολύ κοντά στη βεβαιότητα, με μόλις 3 βήματα αντί για 8.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:20px;border-color:var(--cyan);">
+    <h3>Μια βαθύτερη ματιά: ποια σύνδεση είναι «γνήσια»;</h3>
+    <p style="color:var(--ink-dim);font-size:14px;line-height:1.7;margin-top:0;">
+      Η σχέση α²+β²=1 (ο κύκλος) είναι <b style="color:var(--ink);">ακριβής φυσικός νόμος</b> — προκύπτει απευθείας από τη γεωμετρία της περιστροφής (κανόνας Born), δεν την «κατασκευάσαμε» εμείς. Όμως μια σχέση όπως C<sub>cl</sub>=C<sub>qu</sub>² είναι, αν το σκεφτούμε προσεκτικά, σχεδόν <b style="color:var(--ink);">ταυτολογία</b>: αφού ορίσαμε C<sub>qu</sub>=√N εξαρχής, το ότι C<sub>cl</sub>=C<sub>qu</sub>² ισχύει «από κατασκευής» — δεν μας λέει κάτι νέο για το πώς λειτουργεί ο αλγόριθμος.
+    </p>
+    <p style="color:var(--ink-dim);font-size:14px;line-height:1.7;">
+      Υπάρχει όμως μια πιο γνήσια σύνδεση, κρυμμένη μέσα στην <b style="color:var(--ink);">ίδια</b> γεωμετρία περιστροφής που μας έδωσε τον κύκλο — ανάμεσα στο μέγεθος του προβλήματος N και στο πραγματικό «κόστος» του αλγορίθμου, το πλήθος βημάτων k<sub>opt</sub>. Ας την ανακαλύψουμε αριθμητικά, όπως κάναμε και με τον κύκλο:
+    </p>
+    <table class="datatab" id="deepConnTable">
+      <thead><tr><th>N</th><th>θ (rad)</th><th>k<sub>opt</sub>≈(π/4)√N</th><th>N / k<sub>opt</sub>²</th><th>θ·√N</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <div class="callout q" style="margin-top:14px;">
+      <b>Παρατήρησε:</b> η στήλη N/k<sub>opt</sub>² σταθεροποιείται γύρω στο 1.6 — δηλαδή <b>N ≈ 1.6·k<sub>opt</sub>²</b>, μια γνήσια <b style="color:var(--parabola);">παραβολική</b> σχέση ανάμεσα στο πλήθος βημάτων και στο μέγεθος του προβλήματος (όχι ορισμός — ανακάλυψη!). Ταυτόχρονα η στήλη θ·√N πλησιάζει το 1 — δηλαδή <b>θ·√N ≈ 1</b>, μια γνήσια <b style="color:var(--hyperbola);">υπερβολική</b> σχέση (γινόμενο σταθερό) ανάμεσα στη γωνία ανά βήμα και στη ρίζα του μεγέθους του προβλήματος.
+    </div>
+    <p style="color:var(--ink-dim);font-size:13px;line-height:1.65;margin-top:12px;margin-bottom:0;">
+      Με λίγα λόγια: όσο μεγαλώνει το N, τόσο μικραίνει η γωνία περιστροφής ανά βήμα (υπερβολική σχέση) — και ακριβώς γι' αυτό χρειάζονται περισσότερα βήματα, με ρυθμό που ακολουθεί παραβολή. Οι τρεις κωνικές δεν είναι τρεις ανεξάρτητες «συμπτώσεις» — προκύπτουν η μία μετά την άλλη από την ίδια γεωμετρική αιτία: την περιστροφή κατά γωνία θ.
+    </p>
+  </div>
+</section>
+<section class="panel" id="s2">
+  <h2 class="h2">Ανακαλύπτοντας τις τρεις κωνικές τομές <span class="tag">3 επίπεδα διαφοροποίησης</span></h2>
+  <p class="lede">Διαλέξτε επίπεδο εργασίας και κωνική τομή. Κάθε κωνική «κρύβεται» μέσα σε μία διαφορετική ιδιότητα του αλγορίθμου του Grover.</p>
+
+  <div class="conic-grid" id="conicPicker">
+    <div class="conic-card selected" data-conic="circle">
+      <h4 style="color:var(--circle);">⃝ Κύκλος</h4>
+      <div class="eps">ε = 0 · κανονικοποίηση α²+β²=1</div>
+    </div>
+    <div class="conic-card" data-conic="parabola">
+      <h4 style="color:var(--parabola);">∪ Παραβολή</h4>
+      <div class="eps">ε = 1 · C<sub>cl</sub> = C<sub>qu</sub>²</div>
+    </div>
+    <div class="conic-card" data-conic="hyperbola">
+      <h4 style="color:var(--hyperbola);">⌒ Υπερβολή</h4>
+      <div class="eps">ε = √2 · S·C<sub>qu</sub> = N</div>
+    </div>
+  </div>
+
+  <div class="level-tabs">
+    <button class="active" data-level="1">Επίπεδο 1 — Αριθμητικό</button>
+    <button data-level="2">Επίπεδο 2 — Αλγεβρικό</button>
+    <button data-level="3">Επίπεδο 3 — Γεωμετρικό</button>
+  </div>
+
+  <!-- LEVEL 1 -->
+  <div class="level-body active" id="level1">
+    <div class="grid2">
+      <div class="card">
+        <h3>Συμπλήρωσε τον πίνακα</h3>
+        <div class="controls">
+          <label class="ctrl-label">N <span class="val" id="L1NVal">100</span>
+            <input type="range" id="L1N" min="4" max="400" value="100" step="1">
+          </label>
+        </div>
+        <table class="datatab" id="L1Table"><thead></thead><tbody></tbody></table>
+      </div>
+      <div class="card">
+        <h3 id="L1Title">Τι παρατηρείς;</h3>
+        <p id="L1Question" style="color:var(--ink-dim);font-size:14px;line-height:1.6;"></p>
+        <details class="answer-reveal"><summary>Δες την εικασία</summary>
+          <div class="answer-body" id="L1Answer"></div>
+        </details>
+      </div>
+    </div>
+  </div>
+
+  <!-- LEVEL 2 -->
+  <div class="level-body" id="level2">
+    <div class="card">
+      <h3 id="L2Title">Απόδειξε το αλγεβρικά</h3>
+      <div id="L2Body" style="color:var(--ink-dim);font-size:14.5px;line-height:1.75;"></div>
+    </div>
+  </div>
+
+  <!-- LEVEL 3 -->
+  <div class="level-body" id="level3">
+    <div class="grid2">
+      <div class="card">
+        <h3 id="L3Title">Γεωμετρική εξερεύνηση</h3>
+        <div class="controls">
+          <label class="ctrl-label">N <span class="val" id="L3NVal">100</span>
+            <input type="range" id="L3N" min="4" max="400" value="100" step="1">
+          </label>
+          <label class="ctrl-label">Βήμα k <span class="val" id="L3KVal">0</span>
+            <input type="range" id="L3K" min="0" max="25" value="0" step="1">
+          </label>
+        </div>
+        <div class="qubit-vis-wrap"><svg id="L3Svg" viewBox="0 0 380 340"></svg></div>
+      </div>
+      <div class="card">
+        <h3>Σύνδεση με την εκκεντρότητα</h3>
+        <div id="L3Info" style="color:var(--ink-dim);font-size:14px;line-height:1.7;"></div>
+        <div class="callout q" id="L3Callout"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= SECTION 3: TANGENTS ================= -->
+<section class="panel" id="s3">
+  <h2 class="h2">Εφαπτόμενες ευθείες <span class="tag">δραστηριότητα ανακάλυψης 3</span></h2>
+  <p class="lede">Σύρε το σημείο πάνω στην καμπύλη και παρατήρησε πώς αλλάζει η εφαπτόμενη ευθεία σε κάθε κωνική τομή. Περιέστρεψε ολόκληρο το σχήμα — η εφαπτόμενη το ακολουθεί, και ο τύπος της ανανεώνεται ώστε να ταιριάζει με αυτό που βλέπεις.</p>
+
+  <div class="conic-grid" id="tangentPicker">
+    <div class="conic-card selected" data-conic="circle">
+      <h4 style="color:var(--circle);">⃝ Κύκλος x²+y²=r²</h4>
+      <div class="eps">εφαπτόμενη: xx₁+yy₁=r²</div>
+      <div class="eps" style="margin-top:4px;color:var(--ink-dim);">Grover: κανονικοποίηση α²+β²=1 (r=1)</div>
+    </div>
+    <div class="conic-card" data-conic="parabola">
+      <h4 style="color:var(--parabola);">∪ Παραβολή y=ax²</h4>
+      <div class="eps">εφαπτόμενη: y=2ax₁x−ax₁²</div>
+      <div class="eps" style="margin-top:4px;color:var(--ink-dim);">Grover: C_cl=C_qu² (a=1)</div>
+    </div>
+    <div class="conic-card" data-conic="hyperbola">
+      <h4 style="color:var(--hyperbola);">⌒ Υπερβολή xy=k</h4>
+      <div class="eps">εφαπτόμενη: y=−(k/x₁²)x+2k/x₁</div>
+      <div class="eps" style="margin-top:4px;color:var(--ink-dim);">Grover: k = N</div>
+    </div>
+  </div>
+
+  <div class="grid2" style="margin-top:20px;">
+    <div class="card">
+      <h3 id="tanTitle">Κύκλος — Εφαπτόμενη</h3>
+      <div class="controls">
+        <label class="ctrl-label">Θέση σημείου t <span class="val" id="tanTVal">0.40</span>
+          <input type="range" id="tanT" min="0" max="100" value="40" step="1">
+        </label>
+        <label class="ctrl-label" id="tanShapeLabel">Ακτίνα r <span class="val" id="tanShapeVal">1.00</span>
+          <input type="range" id="tanShape" min="0" max="100" value="50" step="1">
+        </label>
+        <label class="ctrl-label">Περιστροφή σχήματος <span class="val" id="tanRotVal">0°</span>
+          <input type="range" id="tanRot" min="0" max="360" value="0" step="1">
+        </label>
+      </div>
+      <div class="qubit-vis-wrap"><svg id="tanSvg" viewBox="0 0 380 380"></svg></div>
+      <p style="color:var(--ink-dim);font-size:12.5px;margin-top:8px;">Σύρε το «άνοιγμα» για να δεις πώς αλλάζει το σχήμα — μεγαλώνει/μικραίνει ο κύκλος, «ανοίγει/κλείνει» η παραβολή, «σφίγγουν/χαλαρώνουν» οι κλάδοι της υπερβολής.</p>
+    </div>
+    <div class="card">
+      <h3>Στοιχεία εφαπτόμενης</h3>
+      <div id="tanInfo" style="font-family:var(--mono);font-size:13.5px;color:var(--ink-dim);line-height:2;"></div>
+      <div class="callout" id="tanCallout"></div>
+      <div class="answer-reveal" style="margin-top:14px;"><details><summary style="color:var(--cyan);cursor:pointer;font-size:13px;font-weight:600;">Πώς προκύπτει αλγεβρικά;</summary>
+        <div class="answer-body" id="tanProof" style="margin-top:8px;"></div>
+      </details></div>
+      <div class="btnrow" style="margin-top:16px;">
+        <button class="btn" id="tanGroverLink">⇄ Δες την ίδια κωνική στο Grover</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= SECTION 4: SUMMARY ================= -->
+<section class="panel" id="s4">
+  <h2 class="h2">Σύνοψη: οι τρεις κωνικές του Grover</h2>
+  <p class="lede">Κάθε κωνική τομή του σχολικού βιβλίου αντιστοιχεί σε μία φυσική ιδιότητα του αλγορίθμου αναζήτησης.</p>
+  <div class="conic-grid">
+    <div class="card">
+      <h4 style="color:var(--circle);font-family:var(--serif);font-size:17px;margin:0 0 8px 0;">⃝ Κύκλος, ε = 0</h4>
+      <p style="color:var(--ink-dim);font-size:13.5px;line-height:1.6;">Κανονικοποίηση κβαντικής κατάστασης: α²+β²=1. Το άθροισμα όλων των πιθανοτήτων είναι πάντα 100%.</p>
+    </div>
+    <div class="card">
+      <h4 style="color:var(--parabola);font-family:var(--serif);font-size:17px;margin:0 0 8px 0;">∪ Παραβολή, ε = 1</h4>
+      <p style="color:var(--ink-dim);font-size:13.5px;line-height:1.6;">Τετραγωνική επιτάχυνση: C<sub>cl</sub>=C<sub>qu</sub>². Ο Grover χρειάζεται √N βήματα αντί για N.</p>
+    </div>
+    <div class="card">
+      <h4 style="color:var(--hyperbola);font-family:var(--serif);font-size:17px;margin:0 0 8px 0;">⌒ Υπερβολή, ε = √2</h4>
+      <p style="color:var(--ink-dim);font-size:13.5px;line-height:1.6;">Αντίστροφη σχέση δείκτη επιτάχυνσης: S·C<sub>qu</sub>=N.</p>
+    </div>
+  </div>
+  <div class="callout" style="margin-top:20px;">
+    <b>Γιατί όχι έλλειψη;</b> Καμία ιδιότητα του αλγορίθμου δεν οδηγεί αυστηρά αλγεβρικά σε ελλειπτική εξίσωση — η εξαίρεσή της είναι σκόπιμη και διδακτικά χρήσιμη.
+  </div>
+</section>
+
+</div>
+
+<footer class="foot">Conic Sections through Grover's Algorithm — Reversed Bridge Methodology · Διαδραστικό εργαλείο τάξης</footer>
+
+<script>
+(function(){
+  // ---------- NAV ----------
+  const navBtns = document.querySelectorAll('#stepsNav button');
+  navBtns.forEach(b=>b.addEventListener('click',()=>{
+    navBtns.forEach(x=>x.classList.remove('active'));
+    b.classList.add('active');
+    document.querySelectorAll('section.panel').forEach(p=>p.classList.remove('active'));
+    document.getElementById(b.dataset.target).classList.add('active');
+  }));
+
+  const NS = "http://www.w3.org/2000/svg";
+  function el(tag, attrs){
+    const e = document.createElementNS(NS, tag);
+    for(const k in attrs) e.setAttribute(k, attrs[k]);
+    return e;
+  }
+  function clearSvg(svg){ while(svg.firstChild) svg.removeChild(svg.firstChild); }
+  function addGrid(svg,w,h){ svg.appendChild(el('rect',{x:0,y:0,width:w,height:h,fill:'url(#gridSmall)'})); }
+
+  // ================= SECTION 0: QUBIT =================
+  const qubitTheta = document.getElementById('qubitTheta');
+  const qubitThetaVal = document.getElementById('qubitThetaVal');
+  const qubitSvg = document.getElementById('qubitSvg');
+  const qubitTableBody = document.getElementById('qubitTableBody');
+
+  function drawQubit(thetaDeg){
+    clearSvg(qubitSvg);
+    addGrid(qubitSvg,360,320);
+    const cx=140, cy=170, r=110;
+    const theta = thetaDeg*Math.PI/180;
+    const alpha = Math.sin(theta), beta = Math.cos(theta);
+    // axes
+    qubitSvg.appendChild(el('line',{x1:cx-r-20,y1:cy,x2:cx+r+20,y2:cy,class:'axis'}));
+    qubitSvg.appendChild(el('line',{x1:cx,y1:cy-r-20,x2:cx,y2:cy+r+20,class:'axis'}));
+    qubitSvg.appendChild(el('circle',{cx:cx,cy:cy,r:r,fill:'none',stroke:'#c9c2ad','stroke-width':1.5,'stroke-dasharray':'4 4'}));
+    // arc sweep
+    const arcEnd = {x:cx+r*Math.sin(theta), y:cy-r*Math.cos(theta)};
+    const largeArc = thetaDeg>180?1:0;
+    qubitSvg.appendChild(el('path',{d:`M ${cx} ${cy-r} A ${r} ${r} 0 ${largeArc} 1 ${arcEnd.x} ${arcEnd.y}`,fill:'none',stroke:'var(--amber)','stroke-width':2,opacity:0.5}));
+    // vector
+    qubitSvg.appendChild(el('line',{x1:cx,y1:cy,x2:arcEnd.x,y2:arcEnd.y,stroke:'var(--cyan)','stroke-width':3,'marker-end':'url(#arrowCyan)'}));
+    qubitSvg.appendChild(el('circle',{cx:arcEnd.x,cy:arcEnd.y,r:6,fill:'var(--cyan)'}));
+    // labels
+    const t1=el('text',{x:cx+r+30,y:cy+4,fill:'var(--ink-dim)','font-size':13,'font-family':'var(--mono)'}); t1.textContent='|0⟩'; qubitSvg.appendChild(t1);
+    const t2=el('text',{x:cx-14,y:cy-r-26,fill:'var(--ink-dim)','font-size':13,'font-family':'var(--mono)'}); t2.textContent='|1⟩'; qubitSvg.appendChild(t2);
+    const t3=el('text',{x:arcEnd.x+10,y:arcEnd.y-8,fill:'var(--cyan)','font-size':13,'font-family':'var(--mono)'}); t3.textContent=`(α=${alpha.toFixed(2)}, β=${beta.toFixed(2)})`; qubitSvg.appendChild(t3);
+    const t4=el('text',{x:cx+18,y:cy-18,fill:'var(--amber)','font-size':12,'font-family':'var(--mono)'}); t4.textContent='θ'; qubitSvg.appendChild(t4);
+
+    qubitThetaVal.textContent = thetaDeg+'°';
+    // table: live current row + clickable reference rows
+    qubitTableBody.innerHTML='';
+    const liveTr=document.createElement('tr');
+    liveTr.style.background='rgba(15,138,130,0.10)';
+    liveTr.style.fontWeight='700';
+    liveTr.innerHTML=`<td>${thetaDeg}° (τρέχον)</td><td>${alpha.toFixed(3)}</td><td>${beta.toFixed(3)}</td><td class="hl">${(alpha*alpha+beta*beta).toFixed(4)}</td>`;
+    qubitTableBody.appendChild(liveTr);
+    [0,15,30,45,60,75,90].forEach(d=>{
+      const th=d*Math.PI/180, a=Math.sin(th), b=Math.cos(th);
+      const tr=document.createElement('tr');
+      const sumv=(a*a+b*b).toFixed(4);
+      tr.innerHTML=`<td>${d}°</td><td>${a.toFixed(3)}</td><td>${b.toFixed(3)}</td><td class="hl">${sumv}</td>`;
+      tr.style.cursor='pointer';
+      if(d===thetaDeg){ tr.style.background='rgba(94,227,216,0.08)'; }
+      tr.addEventListener('click', ()=>{ qubitTheta.value=d; drawQubit(d); });
+      qubitTableBody.appendChild(tr);
+    });
+  }
+  qubitTheta.addEventListener('input', ()=>drawQubit(+qubitTheta.value));
+  drawQubit(30);
+
+  // ================= SECTION 1: GROVER =================
+  const groverN = document.getElementById('groverN');
+  const groverK = document.getElementById('groverK');
+  const groverNVal = document.getElementById('groverNVal');
+  const groverKVal = document.getElementById('groverKVal');
+  const groverSvg = document.getElementById('groverSvg');
+  const groverComplexTable = document.getElementById('groverComplexTable');
+  const groverProbSvg = document.getElementById('groverProbSvg');
+  const groverProbVal = document.getElementById('groverProbVal');
+  const groverOvershootNote = document.getElementById('groverOvershootNote');
+  let groverTimer = null;
+
+  function groverTheta(N){ return Math.asin(1/Math.sqrt(N)); }
+
+  function drawGrover(N,k){
+    clearSvg(groverSvg);
+    addGrid(groverSvg,380,340);
+    const cx=150, cy=180, r=120;
+    const theta = groverTheta(N);
+    const maxK = Math.max(1, Math.round(Math.PI/(4*theta)));
+    // allow overshoot: roomy range so students can sail past the optimum and watch P(k) fall again
+    groverK.max = Math.min(60, maxK*3+4);
+    if(+groverK.value>+groverK.max){ groverK.value=groverK.max; k=+groverK.max; }
+    const phi = (2*k+1)*theta;
+    const alpha=Math.sin(phi), beta=Math.cos(phi);
+
+    groverSvg.appendChild(el('line',{x1:cx-r-20,y1:cy,x2:cx+r+30,y2:cy,class:'axis'}));
+    groverSvg.appendChild(el('line',{x1:cx,y1:cy-r-20,x2:cx,y2:cy+r+20,class:'axis'}));
+    groverSvg.appendChild(el('circle',{cx:cx,cy:cy,r:r,fill:'none',stroke:'#c9c2ad','stroke-width':1.5,'stroke-dasharray':'4 4'}));
+
+    // trajectory dots for steps 0..k
+    for(let i=0;i<=k;i++){
+      const p=(2*i+1)*theta;
+      const x=cx+r*Math.sin(p), y=cy-r*Math.cos(p);
+      groverSvg.appendChild(el('circle',{cx:x,cy:y,r:4,fill: i===k?'var(--cyan)':'#b7b09a'}));
+    }
+    const ex=cx+r*Math.sin(phi), ey=cy-r*Math.cos(phi);
+    groverSvg.appendChild(el('line',{x1:cx,y1:cy,x2:ex,y2:ey,stroke:'var(--cyan)','stroke-width':3,'marker-end':'url(#arrowCyan)'}));
+
+    const tw=el('text',{x:cx-30,y:cy-r-26,fill:'var(--green)','font-size':12,'font-family':'var(--mono)'}); tw.textContent='|w⟩ στόχος'; groverSvg.appendChild(tw);
+    const ts=el('text',{x:cx+r+8,y:cy+4,fill:'var(--ink-dim)','font-size':12,'font-family':'var(--mono)'}); ts.textContent="|s′⟩"; groverSvg.appendChild(ts);
+    const tk=el('text',{x:ex+8,y:ey-8,fill:'var(--cyan)','font-size':12,'font-family':'var(--mono)'}); tk.textContent=`k=${k}: (${alpha.toFixed(2)}, ${beta.toFixed(2)})`; groverSvg.appendChild(tk);
+    const tn=el('text',{x:8,y:320,fill:'var(--ink-dim)','font-size':11.5,'font-family':'var(--mono)'}); tn.textContent=`N=${N}  θ=${(theta*180/Math.PI).toFixed(2)}°  α²+β²=${(alpha*alpha+beta*beta).toFixed(4)}`; groverSvg.appendChild(tn);
+
+    groverNVal.textContent=N; groverKVal.textContent=k;
+
+    groverComplexTable.innerHTML='';
+    [4,9,16,25,49,100,400].forEach(n=>{
+      const tr=document.createElement('tr');
+      tr.innerHTML=`<td>${n}</td><td>${n}</td><td>${Math.sqrt(n)}</td>`;
+      groverComplexTable.appendChild(tr);
+    });
+
+    // probability curve P(k) = sin²((2k+1)θ), drawn over the full slider range
+    clearSvg(groverProbSvg);
+    const kMax=+groverK.max;
+    const W=380, H=90, padL=8, padR=8, padT=10, padB=18;
+    const plotW=W-padL-padR, plotH=H-padT-padB;
+    groverProbSvg.appendChild(el('line',{x1:padL,y1:H-padB,x2:W-padR,y2:H-padB,class:'axis'}));
+    groverProbSvg.appendChild(el('line',{x1:padL,y1:H-padB,x2:padL,y2:padT,class:'axis'}));
+    let pd='';
+    for(let kk=0;kk<=kMax;kk+=Math.max(0.25,kMax/200)){
+      const pphi=(2*kk+1)*theta;
+      const pr=Math.sin(pphi)*Math.sin(pphi);
+      const px=padL+(kk/kMax)*plotW, py=H-padB-pr*plotH;
+      pd += (kk===0?'M':'L')+` ${px} ${py}`;
+    }
+    groverProbSvg.appendChild(el('path',{d:pd,fill:'none',stroke:'var(--cyan)','stroke-width':2}));
+    // optimal-k marker (dashed)
+    const optX=padL+(Math.min(maxK,kMax)/kMax)*plotW;
+    groverProbSvg.appendChild(el('line',{x1:optX,y1:padT,x2:optX,y2:H-padB,stroke:'var(--green)','stroke-width':1.3,'stroke-dasharray':'3 3',opacity:0.6}));
+    // current-k marker
+    const curX=padL+(k/kMax)*plotW;
+    const curP=alpha*alpha;
+    const curY=H-padB-curP*plotH;
+    groverProbSvg.appendChild(el('line',{x1:curX,y1:H-padB,x2:curX,y2:curY,stroke:'var(--amber)','stroke-width':1.3,opacity:0.7}));
+    groverProbSvg.appendChild(el('circle',{cx:curX,cy:curY,r:4.5,fill:'var(--amber)'}));
+
+    groverProbVal.textContent=(curP*100).toFixed(1)+'%';
+    if(k<maxK-1){
+      groverOvershootNote.innerHTML=`Βρισκόμαστε <b>πριν</b> το βέλτιστο βήμα (k<sub>opt</sub>≈${maxK}). Η πιθανότητα ακόμη ανεβαίνει.`;
+    } else if(k>=maxK-1 && k<=maxK+1){
+      groverOvershootNote.innerHTML=`Εδώ είναι περίπου το <b>βέλτιστο βήμα</b> k<sub>opt</sub>≈${maxK} — η πιθανότητα είναι (σχεδόν) μέγιστη.`;
+    } else {
+      groverOvershootNote.innerHTML=`<b>Υπερπεριστροφή!</b> Προσπεράσαμε το βέλτιστο k<sub>opt</sub>≈${maxK} και η πιθανότητα επιτυχίας ξαναπέφτει — συνέχισε τα βήματα για να δεις το φαινόμενο να επαναλαμβάνεται.`;
+    }
+  }
+  groverN.addEventListener('input', ()=>{ groverK.value=0; drawGrover(+groverN.value, +groverK.value); });
+  groverK.addEventListener('input', ()=>drawGrover(+groverN.value, +groverK.value));
+  document.getElementById('groverPlay').addEventListener('click', ()=>{
+    clearInterval(groverTimer);
+    let k=0;
+    groverTimer=setInterval(()=>{
+      if(k>+groverK.max){clearInterval(groverTimer);return;}
+      groverK.value=k; drawGrover(+groverN.value,k); k++;
+    },350);
+  });
+  document.getElementById('groverReset').addEventListener('click', ()=>{
+    clearInterval(groverTimer); groverK.value=0; drawGrover(+groverN.value,0);
+  });
+  drawGrover(100,0);
+
+  // worked textbook example: N=16, k=0..5
+  (function(){
+    const tbody=document.querySelector('#groverExampleTable tbody');
+    const N=16, theta=groverTheta(N);
+    let html='';
+    for(let k=0;k<=5;k++){
+      const phi=(2*k+1)*theta;
+      const a=Math.sin(phi);
+      const p=a*a;
+      const isOpt=(k===3);
+      html+=`<tr${isOpt?' style="background:rgba(15,138,130,0.08);font-weight:700;"':''}><td>${k}${isOpt?' ★':''}</td><td>${(phi*180/Math.PI).toFixed(1)}°</td><td>${a.toFixed(3)}</td><td>${(p*100).toFixed(1)}%</td></tr>`;
+    }
+    tbody.innerHTML=html;
+  })();
+
+  // deeper, non-tautological connection: N vs k_opt (parabola), θ vs √N (hyperbola)
+  (function(){
+    const tbody=document.querySelector('#deepConnTable tbody');
+    let html='';
+    [4,16,36,64,100,225,400].forEach(N=>{
+      const theta=groverTheta(N);
+      const kopt=Math.max(1,Math.round(Math.PI/(4*theta)));
+      const ratio=N/(kopt*kopt);
+      const prod=theta*Math.sqrt(N);
+      html+=`<tr><td>${N}</td><td>${theta.toFixed(4)}</td><td>${kopt}</td><td class="hl">${ratio.toFixed(3)}</td><td class="hl">${prod.toFixed(3)}</td></tr>`;
+    });
+    tbody.innerHTML=html;
+  })();
+
+  // ================= SECTION 2: DISCOVER CONICS =================
+  let currentConic='circle';
+  let currentLevel=1;
+
+  document.querySelectorAll('#conicPicker .conic-card').forEach(c=>{
+    c.addEventListener('click',()=>{
+      document.querySelectorAll('#conicPicker .conic-card').forEach(x=>x.classList.remove('selected'));
+      c.classList.add('selected');
+      currentConic=c.dataset.conic;
+      renderLevel1(); renderLevel2(); renderLevel3();
+    });
+  });
+  document.querySelectorAll('.level-tabs button').forEach(b=>{
+    b.addEventListener('click',()=>{
+      document.querySelectorAll('.level-tabs button').forEach(x=>x.classList.remove('active'));
+      b.classList.add('active');
+      document.querySelectorAll('.level-body').forEach(x=>x.classList.remove('active'));
+      document.getElementById('level'+b.dataset.level).classList.add('active');
+    });
+  });
+
+  const L1N=document.getElementById('L1N'), L1NVal=document.getElementById('L1NVal');
+  L1N.addEventListener('input', renderLevel1);
+
+  function renderLevel1(){
+    const N=+L1N.value; L1NVal.textContent=N;
+    const table=document.getElementById('L1Table');
+    const titleEl=document.getElementById('L1Title');
+    const qEl=document.getElementById('L1Question');
+    const aEl=document.getElementById('L1Answer');
+
+    if(currentConic==='circle'){
+      const theta=groverTheta(N);
+      table.querySelector('thead').innerHTML='<tr><th>k</th><th>α_k</th><th>β_k</th><th>α_k²+β_k²</th></tr>';
+      let body='';
+      for(let k=0;k<6;k++){
+        const phi=(2*k+1)*theta, a=Math.sin(phi), b=Math.cos(phi);
+        body+=`<tr><td>${k}</td><td>${a.toFixed(3)}</td><td>${b.toFixed(3)}</td><td class="hl">${(a*a+b*b).toFixed(4)}</td></tr>`;
+      }
+      table.querySelector('tbody').innerHTML=body;
+      titleEl.textContent='Τι παρατηρείς στην τελευταία στήλη;';
+      qEl.textContent='Αλλάζει ποτέ η τιμή της τελευταίας στήλης όσο μεταβάλλεις το N ή το k;';
+      aEl.innerHTML='Εικασία: <b>α_k² + β_k² = 1</b> για κάθε k και κάθε N. Το σημείο (α_k, β_k) βρίσκεται πάντα πάνω σε έναν κύκλο ακτίνας 1.';
+    } else if(currentConic==='parabola'){
+      table.querySelector('thead').innerHTML='<tr><th>N</th><th>C_cl=N</th><th>C_qu=√N</th><th>C_qu²</th></tr>';
+      let body='';
+      [4,9,16,25,49,100].forEach(n=>{
+        body+=`<tr><td>${n}</td><td>${n}</td><td>${Math.sqrt(n).toFixed(2)}</td><td class="hl">${(Math.sqrt(n)*Math.sqrt(n)).toFixed(2)}</td></tr>`;
+      });
+      table.querySelector('tbody').innerHTML=body;
+      titleEl.textContent='Τι σχέση συνδέει τις στήλες C_cl και C_qu²;';
+      qEl.textContent='Συγκρίνετε τη στήλη C_cl με τη στήλη C_qu². Τι παρατηρείτε;';
+      aEl.innerHTML='Εικασία: <b>C_cl = C_qu²</b>, δηλαδή αν x=C_qu και y=C_cl τότε y=x². Αυτή είναι η εξίσωση παραβολής.';
+    } else {
+      table.querySelector('thead').innerHTML='<tr><th>N</th><th>x=√N</th><th>y=S=√N</th><th>x·y</th></tr>';
+      let body='';
+      [4,9,16,25,49,100].forEach(n=>{
+        const s=Math.sqrt(n);
+        body+=`<tr><td>${n}</td><td>${s.toFixed(2)}</td><td>${s.toFixed(2)}</td><td class="hl">${(s*s).toFixed(1)}</td></tr>`;
+      });
+      table.querySelector('tbody').innerHTML=body;
+      titleEl.textContent='Τι παρατηρείς στο γινόμενο x·y;';
+      qEl.textContent='Υπολογίστε το γινόμενο x·y για κάθε γραμμή. Τι σχέση έχει με το N;';
+      aEl.innerHTML='Εικασία: <b>x·y = N</b> = σταθερά για δεδομένο N, δηλαδή <b>xy = k</b>. Αυτή είναι ισόπλευρη υπερβολή.';
+    }
+  }
+
+  function renderLevel2(){
+    const body=document.getElementById('L2Body');
+    const title=document.getElementById('L2Title');
+    if(currentConic==='circle'){
+      title.textContent='Απόδειξη: ο κύκλος';
+      body.innerHTML=`
+        Από τη φυσική του Grover: α_k = sin((2k+1)θ), β_k = cos((2k+1)θ).<br>
+        Θέτουμε φ = (2k+1)θ, οπότε α_k = sin φ και β_k = cos φ.<br><br>
+        Τότε: α_k² + β_k² = sin²φ + cos²φ = 1 (θεμελιώδης τριγωνομετρική ταυτότητα).<br><br>
+        Άρα το σημείο (x,y)=(α_k,β_k) ικανοποιεί την εξίσωση <code class="inline">x² + y² = 1</code> — κύκλος ακτίνας 1, ε = 0.`;
+    } else if(currentConic==='parabola'){
+      title.textContent='Απόδειξη: η παραβολή';
+      body.innerHTML=`
+        Δεδομένα: C_cl = N, C_qu = √N.<br>
+        Θέτουμε x = C_qu = √N και y = C_cl = N.<br><br>
+        Τότε: y = N = (√N)² = x².<br><br>
+        Άρα <code class="inline">y = x²</code> — παραβολή, ε = 1.`;
+    } else {
+      title.textContent='Απόδειξη: η υπερβολή';
+      body.innerHTML=`
+        Δείκτης επιτάχυνσης: S = C_cl/C_qu = N/√N = √N.<br>
+        Θέτουμε x = C_qu = √N και y = S = √N.<br><br>
+        Τότε: x·y = √N · √N = N = σταθερά.<br><br>
+        Άρα <code class="inline">xy = k</code> — ισόπλευρη υπερβολή, ε = √2.`;
+    }
+  }
+
+  const L3N=document.getElementById('L3N'), L3K=document.getElementById('L3K');
+  const L3NVal=document.getElementById('L3NVal'), L3KVal=document.getElementById('L3KVal');
+  L3N.addEventListener('input',renderLevel3);
+  L3K.addEventListener('input',renderLevel3);
+
+  function renderLevel3(){
+    const N=+L3N.value, k=+L3K.value;
+    L3NVal.textContent=N; L3KVal.textContent=k;
+    const svg=document.getElementById('L3Svg');
+    const title=document.getElementById('L3Title');
+    const info=document.getElementById('L3Info');
+    const callout=document.getElementById('L3Callout');
+    clearSvg(svg);
+    addGrid(svg,380,340);
+    const cx=150, cy=180, scale=8;
+
+    if(currentConic==='circle'){
+      title.textContent='Ο κύκλος ζωντανεύει';
+      const r=120;
+      const theta=groverTheta(N);
+      svg.appendChild(el('circle',{cx:cx,cy:cy,r:r,fill:'none',stroke:'var(--circle)','stroke-width':2}));
+      svg.appendChild(el('line',{x1:cx-r-20,y1:cy,x2:cx+r+20,y2:cy,class:'axis'}));
+      svg.appendChild(el('line',{x1:cx,y1:cy-r-20,x2:cx,y2:cy+r+20,class:'axis'}));
+      for(let i=0;i<=Math.min(k,30);i++){
+        const phi=(2*i+1)*theta;
+        const x=cx+r*Math.sin(phi), y=cy-r*Math.cos(phi);
+        svg.appendChild(el('circle',{cx:x,cy:y,r:4,fill:i===k?'var(--cyan)':'#b7b09a'}));
+      }
+      info.innerHTML=`Καθώς το N→∞, η γωνία θ→0 και τα βήματα γίνονται πυκνότερα πάνω στο τόξο. Όλα τα σημεία (α_k,β_k) παραμένουν πάνω στον <b>μοναδιαίο κύκλο</b>, ανεξάρτητα από N.`;
+      callout.innerHTML='<b>Σύνδεση:</b> ε = 0 ⇔ κύκλος ⇔ κανονικοποίηση πιθανότητας.';
+    } else if(currentConic==='parabola'){
+      title.textContent='Η παραβολή ζωντανεύει';
+      const xN=Math.sqrt(N);
+      const maxX=xN*1.3+0.6;
+      const scX=300/maxX;
+      const scY=300/(maxX*maxX);
+      const ox=40, oy=330;
+      svg.appendChild(el('line',{x1:20,y1:oy,x2:360,y2:oy,class:'axis'}));
+      svg.appendChild(el('line',{x1:ox,y1:oy,x2:ox,y2:10,class:'axis'}));
+      let d='';
+      for(let x=0;x<=maxX;x+=maxX/60){
+        const px=ox+x*scX, py=oy-(x*x)*scY;
+        d += (x===0?'M':'L')+` ${px} ${Math.max(10,py)}`;
+      }
+      svg.appendChild(el('path',{d:d,fill:'none',stroke:'var(--parabola)','stroke-width':2.5}));
+      const px=ox+xN*scX, py=Math.max(10,oy-(xN*xN)*scY);
+      svg.appendChild(el('circle',{cx:px,cy:py,r:6,fill:'var(--amber)'}));
+      const lbl=el('text',{x:px+8,y:py-8,fill:'var(--amber)','font-size':12,'font-family':'var(--mono)'});
+      lbl.textContent=`(√${N}, ${N})`; svg.appendChild(lbl);
+      info.innerHTML=`Το σημείο (√N, N) κινείται πάνω στην καμπύλη <b>y = x²</b> καθώς αλλάζει το N. Η απόσταση κατακόρυφα δείχνει το «κβαντικό πλεονέκτημα» ανάμεσα σε C_cl και C_qu.`;
+      callout.innerHTML='<b>Σύνδεση:</b> ε = 1 ⇔ παραβολή ⇔ τετραγωνική επιτάχυνση.';
+    } else {
+      title.textContent='Η υπερβολή ζωντανεύει';
+      const sq=Math.sqrt(N);
+      const maxX=sq*3.2;
+      const minX=sq*0.28;
+      const su=300/maxX;
+      const ox=40, oy=330;
+      svg.appendChild(el('line',{x1:20,y1:oy,x2:360,y2:oy,class:'axis'}));
+      svg.appendChild(el('line',{x1:ox,y1:oy,x2:ox,y2:10,class:'axis'}));
+      let d='';
+      for(let x=minX;x<=maxX;x+=(maxX-minX)/60){
+        const yy=N/x;
+        const px=ox+x*su, py=oy-yy*su;
+        d += (d===''?'M':'L')+` ${px} ${Math.max(10,py)}`;
+      }
+      svg.appendChild(el('path',{d:d,fill:'none',stroke:'var(--hyperbola)','stroke-width':2.5}));
+      const xN=Math.sqrt(N);
+      const px=ox+xN*su, py=Math.max(10,oy-xN*su);
+      svg.appendChild(el('circle',{cx:px,cy:py,r:6,fill:'var(--amber)'}));
+      const lbl=el('text',{x:px+8,y:py-8,fill:'var(--amber)','font-size':12,'font-family':'var(--mono)'});
+      lbl.textContent=`(√${N}, √${N})`; svg.appendChild(lbl);
+      info.innerHTML=`Το σημείο (√N, √N) κινείται πάνω στην ισόπλευρη υπερβολή <b>xy = N</b>. Όσο μεγαλώνει το N, μεγαλώνει και η σταθερά k=N της υπερβολής.`;
+      callout.innerHTML='<b>Σύνδεση:</b> ε = √2 ⇔ υπερβολή ⇔ αντίστροφη σχέση επιτάχυνσης-πολυπλοκότητας.';
+    }
+  }
+
+  renderLevel1(); renderLevel2(); renderLevel3();
+
+  // ================= SECTION 3: TANGENTS =================
+  let tanConic='circle';
+  document.querySelectorAll('#tangentPicker .conic-card').forEach(c=>{
+    c.addEventListener('click',()=>{
+      document.querySelectorAll('#tangentPicker .conic-card').forEach(x=>x.classList.remove('selected'));
+      c.classList.add('selected');
+      tanConic=c.dataset.conic;
+      const titles={circle:'Κύκλος — Εφαπτόμενη',parabola:'Παραβολή — Εφαπτόμενη',hyperbola:'Υπερβολή — Εφαπτόμενη'};
+      document.getElementById('tanTitle').textContent=titles[tanConic];
+      applyShapeDefaults();
+      drawTangent(+tanT.value/100);
+    });
+  });
+  const tanT=document.getElementById('tanT'), tanTVal=document.getElementById('tanTVal');
+  const tanRot=document.getElementById('tanRot'), tanRotVal=document.getElementById('tanRotVal');
+  const tanShape=document.getElementById('tanShape'), tanShapeVal=document.getElementById('tanShapeVal');
+  const tanShapeLabel=document.getElementById('tanShapeLabel');
+  tanT.addEventListener('input', ()=>drawTangent(+tanT.value/100));
+  tanRot.addEventListener('input', ()=>{ tanRotVal.textContent=tanRot.value+'°'; drawTangent(+tanT.value/100); });
+  tanShape.addEventListener('input', ()=>drawTangent(+tanT.value/100));
+
+  // shape-parameter ranges per conic: [min,max,defaultSliderValue,labelText]
+  const shapeRanges = {
+    circle:  {min:0.4, max:2.4, def:25, label:'Ακτίνα r'},
+    parabola: {min:0.3, max:1.5, def:58, label:'Συντελεστής a (y=ax²)'},
+    hyperbola:{min:3,  max:30,  def:26, label:'Σταθερά k (xy=k)'}
+  };
+  function shapeParam(){
+    const r=shapeRanges[tanConic];
+    const v=+tanShape.value/100;
+    return r.min + v*(r.max-r.min);
+  }
+  function applyShapeDefaults(){
+    const r=shapeRanges[tanConic];
+    tanShape.value=r.def;
+    tanShapeLabel.childNodes[0].textContent=r.label+' ';
+  }
+  applyShapeDefaults();
+
+  // rotates a DATA-space point (uniform scale, y-up) the same way the visual <g> rotates pixels,
+  // returning the data-space coordinates the point appears to have after rotation —
+  // this keeps displayed formulas in sync with what's drawn, using only elementary geometry.
+  function rotatePoint(dataX, dataY, deg, originPxX, originPxY, scale){
+    const px = originPxX + dataX*scale;
+    const py = originPxY - dataY*scale;
+    const rad = deg*Math.PI/180;
+    const dx = px-originPxX, dy = py-originPxY;
+    const rpx = originPxX + dx*Math.cos(rad) - dy*Math.sin(rad);
+    const rpy = originPxY + dx*Math.sin(rad) + dy*Math.cos(rad);
+    return { x:(rpx-originPxX)/scale, y:-(rpy-originPxY)/scale };
+  }
+
+  function drawTangent(t){
+    const svg=document.getElementById('tanSvg');
+    clearSvg(svg);
+    addGrid(svg,380,380);
+    const info=document.getElementById('tanInfo');
+    const callout=document.getElementById('tanCallout');
+    const proof=document.getElementById('tanProof');
+    const cx=190, cy=190;
+    const rotDeg=+tanRot.value;
+    const shape=shapeParam();
+    tanShapeVal.textContent=shape.toFixed(2);
+
+    // fixed axes (never rotate — these define the reference frame)
+    svg.appendChild(el('line',{x1:20,y1:cy,x2:360,y2:cy,class:'axis'}));
+    svg.appendChild(el('line',{x1:cx,y1:20,x2:cx,y2:360,class:'axis'}));
+
+    if(tanConic==='circle'){
+      const r=shape;
+      const scale=70;
+      const originX=cx, originY=cy;
+      tanTVal.textContent=(t).toFixed(2);
+      const rpx=scale*r;
+      const angle=t*2*Math.PI;
+      const x1=r*Math.cos(angle), y1=r*Math.sin(angle);
+      const g=el('g',{transform:`rotate(${rotDeg} ${originX} ${originY})`});
+      svg.appendChild(g);
+      const px=originX+x1*scale, py=originY-y1*scale;
+      g.appendChild(el('circle',{cx:originX,cy:originY,r:rpx,fill:'none',stroke:'var(--circle)','stroke-width':2.5}));
+      const ux=x1/r, uy=y1/r;
+      const dx=-uy, dy=ux;
+      const L=220;
+      const ax=px-dx*L, ay=py+dy*L, bx=px+dx*L, by=py-dy*L;
+      g.appendChild(el('line',{x1:ax,y1:ay,x2:bx,y2:by,stroke:'var(--amber)','stroke-width':2,'stroke-dasharray':'6 4'}));
+      g.appendChild(el('line',{x1:originX,y1:originY,x2:px,y2:py,stroke:'var(--amber)','stroke-width':2,'marker-end':'url(#arrowAmber)'}));
+      g.appendChild(el('circle',{cx:px,cy:py,r:6,fill:'var(--cyan)'}));
+
+      const rot=rotatePoint(x1,y1,rotDeg,originX,originY,scale);
+      let extra='';
+      if(Math.abs(rotDeg)>0.4){
+        extra=`<br><br>μετά την περιστροφή ${rotDeg}°, ως προς τους σταθερούς άξονες:<br>(x₁′,y₁′) = (${rot.x.toFixed(2)}, ${rot.y.toFixed(2)})<br>εφαπτόμενη: ${rot.x.toFixed(2)}x + ${rot.y.toFixed(2)}y = ${(r*r).toFixed(2)}`;
+      }
+      info.innerHTML=`σημείο (x₁,y₁) = (${x1.toFixed(2)}, ${y1.toFixed(2)})<br>ακτίνα r = ${r.toFixed(2)}<br>εφαπτόμενη: ${x1.toFixed(2)}x + ${y1.toFixed(2)}y = ${(r*r).toFixed(2)}${extra}`;
+      callout.innerHTML='<b>Παρατήρηση:</b> η εφαπτόμενη είναι πάντα κάθετη στην ακτίνα προς το σημείο επαφής — και ο τύπος ανανεώνεται σωστά όταν περιστρέφεις ή μεγαλώνεις/μικραίνεις το σχήμα.';
+      proof.innerHTML='Η ακτίνα προς το σημείο επαφής (x₁,y₁) έχει κλίση y₁/x₁. Δύο ευθείες είναι κάθετες όταν το γινόμενο των κλίσεών τους ισούται με −1, άρα η εφαπτόμενη έχει κλίση −x₁/y₁ (ιδιότητα καθέτων ευθειών, όχι παράγωγος). Η ευθεία με αυτή την κλίση που περνά από το (x₁,y₁) δίνει, μετά τις πράξεις, xx₁+yy₁=r². Όταν περιστρέφουμε το σχήμα, το σημείο επαφής αλλάζει θέση ως προς τους σταθερούς άξονες — υπολογίζουμε το νέο (x₁′,y₁′) και ξαναγράφουμε τον ίδιο τύπο με τις νέες συντεταγμένες· ο κύκλος έχει την ίδια ακτίνα, άρα η εξίσωσή του (ως προς τα νέα συντεταγμένα) έχει την ίδια μορφή.';
+    } else if(tanConic==='parabola'){
+      const a=shape;
+      const scale=12.5;
+      const originX=cx, originY=340;
+      const x1=-3+t*6;
+      tanTVal.textContent=x1.toFixed(2);
+      const g=el('g',{transform:`rotate(${rotDeg} ${originX} ${originY})`});
+      svg.appendChild(g);
+      let d='';
+      for(let x=-4;x<=4;x+=0.15){
+        const yy=a*x*x;
+        const px=originX+x*scale, py=originY-yy*scale;
+        d += (x===-4?'M':'L')+` ${px} ${Math.max(15,py)}`;
+      }
+      g.appendChild(el('path',{d:d,fill:'none',stroke:'var(--parabola)','stroke-width':2.5}));
+      const py1=a*x1*x1;
+      const px=originX+x1*scale, py=originY-py1*scale;
+      const slope=2*a*x1;
+      const xA=x1-2, yA=py1-2*slope, xB=x1+2, yB=py1+2*slope;
+      const ascr=originX+xA*scale, ascy=originY-yA*scale, bscr=originX+xB*scale, bscy=originY-yB*scale;
+      g.appendChild(el('line',{x1:ascr,y1:ascy,x2:bscr,y2:bscy,stroke:'var(--amber)','stroke-width':2,'stroke-dasharray':'6 4'}));
+      g.appendChild(el('line',{x1:originX,y1:originY,x2:px,y2:Math.max(15,py),stroke:'var(--amber)','stroke-width':1.5,'marker-end':'url(#arrowAmber)',opacity:0.55}));
+      g.appendChild(el('circle',{cx:px,cy:Math.max(15,py),r:6,fill:'var(--cyan)'}));
+
+      let extra='';
+      if(Math.abs(rotDeg)>0.4){
+        const R1=rotatePoint(x1,py1,rotDeg,originX,originY,scale);
+        const RA=rotatePoint(xA,yA,rotDeg,originX,originY,scale);
+        const RB=rotatePoint(xB,yB,rotDeg,originX,originY,scale);
+        const mRot=(RB.y-RA.y)/(RB.x-RA.x);
+        const bRot=R1.y-mRot*R1.x;
+        extra=`<br><br>μετά την περιστροφή ${rotDeg}°, ως προς τους σταθερούς άξονες:<br>σημείο επαφής ≈ (${R1.x.toFixed(2)}, ${R1.y.toFixed(2)})<br>εφαπτόμενη: y = ${mRot.toFixed(2)}x ${bRot>=0?'+':'−'} ${Math.abs(bRot).toFixed(2)}<br><span style="font-size:12px;">(κλίση υπολογισμένη από δύο σημεία της ευθείας — Δy/Δx, χωρίς παράγωγο)</span>`;
+      }
+      info.innerHTML=`σημείο (x₁,y₁) = (${x1.toFixed(2)}, ${py1.toFixed(2)})<br>a = ${a.toFixed(2)}<br>κλίση = 2a·x₁ = ${slope.toFixed(2)}<br>εφαπτόμενη: y = ${slope.toFixed(2)}x − ${(a*x1*x1).toFixed(2)}${extra}`;
+      callout.innerHTML='<b>Παρατήρηση:</b> μεγαλύτερο a «κλείνει» την παραβολή (πιο στενή), μικρότερο a την «ανοίγει». Όταν περιστρέφεις, η νέα κλίση υπολογίζεται από δύο σημεία της ίδιας ευθείας — όχι από νέο τύπο καμπύλης.';
+      proof.innerHTML='Θεωρούμε ευθεία με κλίση m από το σημείο επαφής: y = m(x−x₁) + a x₁². Αντικαθιστούμε στην y=ax²: a x² − m x + (m x₁ − a x₁²) = 0. Για να εφάπτεται η ευθεία, η εξίσωση πρέπει να έχει διπλή ρίζα x=x₁. Από τον τύπο του Vieta, το άθροισμα των ριζών ισούται με m/a· αφού και οι δύο ρίζες είναι x₁, παίρνουμε 2x₁=m/a, άρα <b>m = 2a·x₁</b> (μόνο με άθροισμα ριζών — όχι παράγωγος). Όταν περιστρέφουμε το σχήμα, η εφαπτόμενη παραμένει ευθεία γραμμή· παίρνουμε δύο σημεία της, τα περιστρέφουμε, και ξαναβρίσκουμε την κλίση με τον γνωστό τύπο (y₂−y₁)/(x₂−x₁).';
+    } else {
+      const k=shape;
+      const sq=Math.sqrt(k);
+      const scale=140/(3.6*sq);
+      const originX=cx, originY=cy;
+      const minX=0.35*sq, maxX=3.2*sq;
+      const x1=minX+t*(maxX-minX);
+      tanTVal.textContent=x1.toFixed(2);
+      const g=el('g',{transform:`rotate(${rotDeg} ${originX} ${originY})`});
+      svg.appendChild(g);
+      let d1='', d2='';
+      for(let x=minX*0.7;x<=maxX*1.15;x+=sq*0.04){
+        const yy=k/x;
+        const px=originX+x*scale, py=originY-yy*scale;
+        d1 += (d1===''?'M':'L')+` ${px} ${py}`;
+        const px2=originX-x*scale, py2=originY+yy*scale;
+        d2 += (d2===''?'M':'L')+` ${px2} ${py2}`;
+      }
+      g.appendChild(el('path',{d:d1,fill:'none',stroke:'var(--hyperbola)','stroke-width':2.5}));
+      g.appendChild(el('path',{d:d2,fill:'none',stroke:'var(--hyperbola)','stroke-width':2.5,opacity:0.55}));
+      const y1=k/x1;
+      const px=originX+x1*scale, py=originY-y1*scale;
+      const slope=-k/(x1*x1);
+      const xA=x1-1.4*sq, yA=y1+slope*(-1.4*sq);
+      const xB=x1+1.4*sq, yB=y1+slope*(1.4*sq);
+      const ascr=originX+xA*scale, ascy=originY-yA*scale, bscr=originX+xB*scale, bscy=originY-yB*scale;
+      g.appendChild(el('line',{x1:ascr,y1:ascy,x2:bscr,y2:bscy,stroke:'var(--amber)','stroke-width':2,'stroke-dasharray':'6 4'}));
+      g.appendChild(el('line',{x1:originX,y1:originY,x2:px,y2:py,stroke:'var(--amber)','stroke-width':1.5,'marker-end':'url(#arrowAmber)',opacity:0.55}));
+      g.appendChild(el('circle',{cx:px,cy:py,r:6,fill:'var(--cyan)'}));
+
+      let extra='';
+      if(Math.abs(rotDeg)>0.4){
+        const R1=rotatePoint(x1,y1,rotDeg,originX,originY,scale);
+        const RA=rotatePoint(xA,yA,rotDeg,originX,originY,scale);
+        const RB=rotatePoint(xB,yB,rotDeg,originX,originY,scale);
+        const mRot=(RB.y-RA.y)/(RB.x-RA.x);
+        const bRot=R1.y-mRot*R1.x;
+        extra=`<br><br>μετά την περιστροφή ${rotDeg}°, ως προς τους σταθερούς άξονες:<br>σημείο επαφής ≈ (${R1.x.toFixed(2)}, ${R1.y.toFixed(2)})<br>εφαπτόμενη: y = ${mRot.toFixed(2)}x ${bRot>=0?'+':'−'} ${Math.abs(bRot).toFixed(2)}<br><span style="font-size:12px;">(κλίση υπολογισμένη από δύο σημεία της ευθείας — Δy/Δx, χωρίς παράγωγο)</span>`;
+      }
+      info.innerHTML=`σημείο (x₁,y₁) = (${x1.toFixed(2)}, ${y1.toFixed(2)})<br>k = ${k.toFixed(1)}<br>κλίση = −k/x₁² = ${slope.toFixed(3)}<br>εφαπτόμενη: y = ${slope.toFixed(2)}x + ${(2*k/x1).toFixed(2)}${extra}`;
+      callout.innerHTML='<b>Παρατήρηση:</b> ο δεύτερος κλάδος (αχνός) είναι συμμετρικός ως προς την αρχή των αξόνων. Μεγαλύτερο k «απομακρύνει» τους κλάδους από τους άξονες· μικρότερο k τους «σφίγγει» πιο κοντά.';
+      proof.innerHTML='Θεωρούμε ευθεία με κλίση m από το σημείο επαφής (x₁, k/x₁): y = m(x−x₁) + k/x₁. Αντικαθιστούμε στην xy=k: x·[m(x−x₁)+k/x₁] = k ⇒ m x² + (k/x₁ − m x₁)x − k = 0. Από τον τύπο του Vieta, το γινόμενο των ριζών ισούται με −k/m. Επειδή η ευθεία εφάπτεται, και οι δύο ρίζες ταυτίζονται με x₁, άρα x₁² = −k/m, οπότε <b>m = −k/x₁²</b> (μόνο με γινόμενο ριζών — όχι παράγωγος). Όταν περιστρέφουμε το σχήμα, υπολογίζουμε τη νέα κλίση από δύο σημεία της ίδιας ευθείας, με τον γνωστό τύπο (y₂−y₁)/(x₂−x₁).';
+    }
+  }
+  drawTangent(0.4);
+
+  // cross-tab link: jump from a tangent's conic to the same conic+N in the discovery section
+  document.getElementById('tanGroverLink').addEventListener('click', ()=>{
+    let targetN=100;
+    if(tanConic==='hyperbola') targetN=Math.max(4,Math.min(400,Math.round(shapeParam())));
+    // switch conic picker selection in section 03
+    document.querySelectorAll('#conicPicker .conic-card').forEach(x=>x.classList.remove('selected'));
+    document.querySelector(`#conicPicker .conic-card[data-conic="${tanConic}"]`).classList.add('selected');
+    currentConic=tanConic;
+    // switch to level 3 (geometric) tab
+    document.querySelectorAll('.level-tabs button').forEach(x=>x.classList.remove('active'));
+    document.querySelector('.level-tabs button[data-level="3"]').classList.add('active');
+    document.querySelectorAll('.level-body').forEach(x=>x.classList.remove('active'));
+    document.getElementById('level3').classList.add('active');
+    // set N on both L1 and L3 sliders
+    L1N.value=targetN; L3N.value=targetN;
+    renderLevel1(); renderLevel2(); renderLevel3();
+    // switch section/tab
+    navBtns.forEach(x=>x.classList.remove('active'));
+    document.querySelector('#stepsNav button[data-target="s2"]').classList.add('active');
+    document.querySelectorAll('section.panel').forEach(p=>p.classList.remove('active'));
+    document.getElementById('s2').classList.add('active');
+    window.scrollTo({top:0,behavior:'smooth'});
+  });
+
+})();
+</script>
+</body>
+</html>
+Μήνυμα 2 από 2. Για το JAWS, ενεργοποιήστε τον εικονικό δρομέα PC αν χρειάζεται.
+
+Katerina Nikolidaki
+Προς:  εμένα
+ · 
+Τρί 30 Ιουν στις 3:43 μμ
+Σώμα μηνύματος
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Εξερευνητής Grover &amp; Κωνικών Τομών</title>
+<style>
+  :root{
+    --bg:#ffffff;
+    --bg2:#ffffff;
+    --panel:#ffffff;
+    --panel2:#f7f7f5;
+    --line:#e2e0d8;
+    --ink:#26241d;
+    --ink-dim:#6b6656;
+    --cyan:#0f8a82;
+    --amber:#b9711a;
+    --magenta:#a8366b;
+    --green:#3f8f4f;
+    --circle:#0f8a82;
+    --parabola:#b9711a;
+    --hyperbola:#a8366b;
+    --serif:'Iowan Old Style','Palatino Linotype',Georgia,'Times New Roman',serif;
+    --mono:'SFMono-Regular',Consolas,'Liberation Mono',Menlo,monospace;
+    --sans:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:var(--sans);}
+  body{
+    background:
+      radial-gradient(1200px 600px at 80% -10%, rgba(94,227,216,0.08), transparent 60%),
+      radial-gradient(900px 500px at -10% 110%, rgba(232,121,168,0.07), transparent 60%),
+      var(--bg);
+    min-height:100vh;
+    padding:0 0 60px 0;
+  }
+  .wrap{max-width:1180px;margin:0 auto;padding:0 22px;}
+
+  /* HEADER */
+  header.hero{
+    padding:48px 22px 30px 22px;
+    border-bottom:1px solid var(--line);
+    position:relative;
+    overflow:hidden;
+  }
+  header.hero .wrap{display:flex;flex-direction:column;gap:6px;position:relative;z-index:2;}
+  .eyebrow{
+    font-family:var(--mono);
+    font-size:12px;
+    letter-spacing:.18em;
+    text-transform:uppercase;
+    color:var(--cyan);
+  }
+  h1.title{
+    font-family:var(--serif);
+    font-weight:600;
+    font-size:clamp(28px,4.2vw,46px);
+    margin:4px 0 6px 0;
+    line-height:1.08;
+    letter-spacing:-.01em;
+  }
+  h1.title em{color:var(--amber);font-style:normal;}
+  .subtitle{color:var(--ink-dim);font-size:15.5px;max-width:680px;line-height:1.55;}
+  .braid{
+    position:absolute;right:-60px;top:-40px;width:420px;height:420px;
+    opacity:.55;pointer-events:none;
+  }
+
+  /* NAV */
+  nav.steps{
+    position:sticky;top:0;z-index:50;
+    background:rgba(255,255,255,0.92);
+    backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--line);
+  }
+  nav.steps .wrap{display:flex;gap:4px;overflow-x:auto;padding:0 22px;}
+  nav.steps button{
+    appearance:none;border:none;background:none;color:var(--ink-dim);
+    font-family:var(--sans);font-size:13.5px;font-weight:600;
+    padding:16px 16px 13px 16px;cursor:pointer;white-space:nowrap;
+    border-bottom:3px solid transparent;transition:.15s color,.15s border-color;
+    display:flex;align-items:center;gap:8px;
+  }
+  nav.steps button .num{
+    font-family:var(--mono);font-size:11px;color:inherit;opacity:.6;
+  }
+  nav.steps button:hover{color:var(--ink);}
+  nav.steps button.active{color:var(--ink);border-bottom-color:var(--cyan);}
+
+  /* SECTIONS */
+  section.panel{display:none;padding:38px 22px 10px 22px;}
+  section.panel.active{display:block;animation:fade .35s ease;}
+  @keyframes fade{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:translateY(0);}}
+
+  h2.h2{
+    font-family:var(--serif);font-size:26px;font-weight:600;margin:0 0 6px 0;
+    display:flex;align-items:baseline;gap:10px;
+  }
+  h2.h2 .tag{font-family:var(--mono);font-size:12px;color:var(--ink-dim);font-weight:400;}
+  p.lede{color:var(--ink-dim);font-size:15px;max-width:760px;line-height:1.6;margin:0 0 26px 0;}
+
+  .grid2{display:grid;grid-template-columns:1.1fr 1fr;gap:24px;align-items:start;}
+  @media(max-width:880px){.grid2{grid-template-columns:1fr;}}
+
+  .card{
+    background:linear-gradient(180deg,var(--panel),var(--panel2));
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:22px;
+  }
+  .card h3{font-family:var(--serif);font-size:18px;margin:0 0 12px 0;font-weight:600;}
+  .card.thin{padding:16px 20px;}
+
+  .controls{display:flex;flex-wrap:wrap;gap:18px;align-items:center;margin-bottom:14px;}
+  .ctrl-label{font-size:12.5px;color:var(--ink-dim);display:flex;flex-direction:column;gap:6px;min-width:160px;}
+  .ctrl-label .val{font-family:var(--mono);color:var(--cyan);font-size:13px;}
+  input[type=range]{width:100%;accent-color:var(--cyan);}
+  button.btn{
+    appearance:none;border:1px solid var(--line);background:var(--panel2);
+    color:var(--ink);padding:9px 16px;border-radius:8px;font-size:13px;font-weight:600;
+    cursor:pointer;transition:.15s all;font-family:var(--sans);
+  }
+  button.btn:hover{border-color:var(--cyan);color:var(--cyan);}
+  button.btn.primary{background:var(--cyan);color:#06241f;border-color:var(--cyan);}
+  button.btn.primary:hover{background:#7eece2;}
+  .btnrow{display:flex;gap:8px;flex-wrap:wrap;}
+
+  svg{display:block;width:100%;height:auto;}
+  .axis{stroke:var(--line);stroke-width:1;}
+  .gridline{stroke:#1a2944;stroke-width:1;}
+
+  table.datatab{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:13px;}
+  table.datatab th,table.datatab td{padding:7px 9px;text-align:center;border-bottom:1px solid var(--line);}
+  table.datatab th{color:var(--ink-dim);font-weight:600;font-size:11.5px;letter-spacing:.04em;text-transform:uppercase;}
+  table.datatab td.hl{color:var(--green);font-weight:700;}
+
+  .callout{
+    border-left:3px solid var(--amber);
+    background:rgba(185,113,26,0.07);
+    padding:12px 16px;border-radius:0 8px 8px 0;
+    font-size:13.5px;color:var(--ink-dim);line-height:1.55;margin-top:14px;
+  }
+  .callout b{color:var(--amber);}
+  .callout.q{border-left-color:var(--cyan);background:rgba(15,138,130,0.07);}
+  .callout.q b{color:var(--cyan);}
+
+  .pill{
+    display:inline-flex;align-items:center;gap:6px;
+    font-family:var(--mono);font-size:11.5px;padding:4px 10px;border-radius:99px;
+    border:1px solid var(--line);color:var(--ink-dim);
+  }
+  .dot{width:8px;height:8px;border-radius:50%;}
+
+  .formula{
+    font-family:var(--serif);font-style:italic;font-size:17px;color:var(--ink);
+    background:var(--bg2);border:1px solid var(--line);border-radius:8px;
+    padding:10px 14px;display:inline-block;margin:4px 0;
+  }
+
+  .qubit-vis-wrap{display:flex;justify-content:center;}
+  .legend-row{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;}
+
+  .level-tabs{display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap;}
+  .level-tabs button{
+    appearance:none;border:1px solid var(--line);background:var(--panel2);color:var(--ink-dim);
+    padding:8px 14px;border-radius:8px;font-size:12.5px;font-weight:600;cursor:pointer;font-family:var(--sans);
+  }
+  .level-tabs button.active{color:var(--bg);background:var(--cyan);border-color:var(--cyan);}
+  .level-body{display:none;}
+  .level-body.active{display:block;animation:fade .25s ease;}
+
+  .stepper{display:flex;gap:6px;margin-bottom:16px;}
+  .stepper .s{flex:1;height:4px;background:var(--line);border-radius:99px;overflow:hidden;}
+  .stepper .s i{display:block;height:100%;width:0;background:var(--cyan);transition:.3s width;}
+
+  footer.foot{
+    margin-top:60px;padding:26px 22px;border-top:1px solid var(--line);
+    color:var(--ink-dim);font-size:12.5px;text-align:center;font-family:var(--mono);
+  }
+
+  .conic-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;}
+  @media(max-width:880px){.conic-grid{grid-template-columns:1fr;}}
+  .conic-card{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--panel);cursor:pointer;transition:.15s border-color;}
+  .conic-card:hover{border-color:var(--cyan);}
+  .conic-card.selected{border-color:var(--cyan);box-shadow:0 0 0 1px var(--cyan);}
+  .conic-card h4{margin:0 0 6px 0;font-family:var(--serif);font-size:15px;}
+  .conic-card .eps{font-family:var(--mono);font-size:12px;color:var(--ink-dim);}
+
+  code.inline{font-family:var(--mono);background:var(--bg2);padding:1px 6px;border-radius:4px;color:var(--cyan);font-size:.92em;}
+
+  .answer-reveal{margin-top:10px;}
+  .answer-reveal summary{cursor:pointer;color:var(--cyan);font-size:13px;font-weight:600;}
+  .answer-reveal[open] summary{margin-bottom:8px;}
+  .answer-body{font-size:13.5px;color:var(--ink-dim);line-height:1.6;}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <marker id="arrowCyan" markerWidth="10" markerHeight="10" refX="6" refY="3" orient="auto">
+      <path d="M0,0 L6,3 L0,6 Z" fill="#0f8a82"/>
+    </marker>
+    <marker id="arrowAmber" markerWidth="10" markerHeight="10" refX="6" refY="3" orient="auto">
+      <path d="M0,0 L6,3 L0,6 Z" fill="#b9711a"/>
+    </marker>
+    <marker id="arrowGreen" markerWidth="10" markerHeight="10" refX="6" refY="3" orient="auto">
+      <path d="M0,0 L6,3 L0,6 Z" fill="#3f8f4f"/>
+    </marker>
+    <pattern id="gridSmall" width="20" height="20" patternUnits="userSpaceOnUse">
+      <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#eceadf" stroke-width="1"/>
+    </pattern>
+  </defs>
+</svg>
+
+
+<header class="hero">
+  <div class="wrap">
+    <div class="eyebrow">Reversed Bridge · Αναλυτική Γεωμετρία × Κβαντική Πληροφορία</div>
+    <h1 class="title">Από το <em>qubit</em> στις κωνικές τομές</h1>
+    <p class="subtitle">Διαδραστικό εργαλείο τάξης: ανακαλύψτε τον κύκλο, την παραβολή και την υπερβολή — μαζί με τις εφαπτόμενές τους — μέσα από τη γεωμετρία του αλγορίθμου του Grover.</p>
+  </div>
+</header>
+
+<nav class="steps" id="stepsNav">
+  <div class="wrap">
+    <button data-target="s0" class="active"><span class="num">01</span> Τι είναι Qubit</button>
+    <button data-target="s1"><span class="num">02</span> Αλγόριθμος Grover</button>
+    <button data-target="s2"><span class="num">03</span> Ανακαλύπτοντας τις Κωνικές</button>
+    <button data-target="s3"><span class="num">04</span> Εφαπτόμενες</button>
+    <button data-target="s4"><span class="num">05</span> Σύνοψη</button>
+  </div>
+</nav>
+
+<div class="wrap">
+
+<!-- ================= SECTION 0: QUBIT ================= -->
+<section class="panel active" id="s0">
+  <h2 class="h2">Τι είναι ένα qubit; <span class="tag">δραστηριότητα ανακάλυψης 1</span></h2>
+  <p class="lede">Ένα κλασικό bit είναι 0 ή 1. Ένα <b>qubit</b> μπορεί να βρίσκεται σε <i>υπέρθεση</i> και των δύο καταστάσεων ταυτόχρονα — περιγράφεται από δύο αριθμούς, α και β, που λένε «πόση πιθανότητα» έχει για κάθε κατάσταση.</p>
+
+  <div class="grid2">
+    <div class="card">
+      <h3>Η κατάσταση του qubit</h3>
+      <p style="color:var(--ink-dim);font-size:14px;line-height:1.6;">Σύρε τη γωνία θ για να αλλάξεις την κατάσταση του qubit. Το βέλος δείχνει το διάνυσμα κατάστασης πάνω στον μοναδιαίο κύκλο.</p>
+      <div class="controls">
+        <label class="ctrl-label">Γωνία θ <span class="val" id="qubitThetaVal">30°</span>
+          <input type="range" id="qubitTheta" min="0" max="90" value="30" step="1">
+        </label>
+      </div>
+      <div class="qubit-vis-wrap"><svg id="qubitSvg" viewBox="0 0 360 320"></svg></div>
+      <div class="legend-row">
+        <span class="pill"><span class="dot" style="background:var(--cyan)"></span>α = sin θ (πιθανότητα-πλάτος για |1⟩)</span>
+        <span class="pill"><span class="dot" style="background:var(--amber)"></span>β = cos θ (πιθανότητα-πλάτος για |0⟩)</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Ο κανόνας του Born</h3>
+      <p style="color:var(--ink-dim);font-size:14px;line-height:1.6;">Η πιθανότητα να «βρούμε» το qubit σε κάθε κατάσταση όταν το μετρήσουμε είναι α² και β². Το άθροισμα όλων των πιθανοτήτων πρέπει να κάνει πάντα 100%.</p>
+      <div style="margin:14px 0;">
+        <div class="formula">|ψ⟩ = α|1⟩ + β|0⟩, &nbsp; α² + β² = 1</div>
+      </div>
+      <table class="datatab" id="qubitTable">
+        <thead><tr><th>θ</th><th>α = sin θ</th><th>β = cos θ</th><th>α² + β²</th></tr></thead>
+        <tbody id="qubitTableBody"></tbody>
+      </table>
+      <p style="color:var(--ink-dim);font-size:12px;margin-top:6px;">Πάτησε πάνω σε μια γραμμή για να μεταφερθεί ο δρομέας εκεί.</p>
+      <div class="callout q">
+        <b>Ερώτηση:</b> Όσο αλλάζεις το θ με τον δρομέα, η τελευταία στήλη αλλάζει ποτέ; Τι σχήμα νομίζεις ότι «ζωγραφίζει» η άκρη του βέλους καθώς κινείς το θ από 0° έως 90°;
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= SECTION 1: GROVER ================= -->
+<section class="panel" id="s1">
+  <h2 class="h2">Ο αλγόριθμος του Grover <span class="tag">δραστηριότητα ανακάλυψης 2</span></h2>
+  <p class="lede">Φανταστείτε μια άσφαιρη βιβλιοθήκη με N βιβλία, και ψάχνετε ένα συγκεκριμένο. Ο Grover δεν κοιτάζει βιβλίο-βιβλίο· <b>περιστρέφει</b> μια κατάσταση σταδιακά πιο κοντά στη λύση, βήμα-βήμα.</p>
+
+  <div class="grid2">
+    <div class="card">
+      <h3>Η περιστροφή προς τη λύση</h3>
+      <div class="controls">
+        <label class="ctrl-label">Μέγεθος χώρου αναζήτησης N <span class="val" id="groverNVal">100</span>
+          <input type="range" id="groverN" min="4" max="400" value="100" step="1">
+        </label>
+        <label class="ctrl-label">Βήμα k <span class="val" id="groverKVal">0</span>
+          <input type="range" id="groverK" min="0" max="20" value="0" step="1">
+        </label>
+      </div>
+      <div class="btnrow" style="margin-bottom:10px;">
+        <button class="btn primary" id="groverPlay">▶ Αναπαραγωγή βημάτων</button>
+        <button class="btn" id="groverReset">↺ Επαναφορά</button>
+      </div>
+      <div class="qubit-vis-wrap"><svg id="groverSvg" viewBox="0 0 380 340"></svg></div>
+      <div class="card thin" style="margin-top:14px;background:var(--panel2);">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px;">
+          <span style="font-size:12.5px;color:var(--ink-dim);">Πιθανότητα επιτυχίας P(k) = α<sub>k</sub>²</span>
+          <span class="val" id="groverProbVal" style="font-family:var(--mono);color:var(--cyan);font-size:14px;font-weight:700;">0%</span>
+        </div>
+        <svg id="groverProbSvg" viewBox="0 0 380 90" style="width:100%;height:auto;"></svg>
+        <p id="groverOvershootNote" style="color:var(--ink-dim);font-size:12px;margin:8px 0 0 0;"></p>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Κλασικά vs Κβαντικά βήματα</h3>
+      <p style="color:var(--ink-dim);font-size:14px;line-height:1.6;">Ένας κλασικός υπολογιστής χρειάζεται κατά μέσο όρο N/2 ελέγχους. Ο Grover χρειάζεται μόνο περίπου (π/4)√N βήματα.</p>
+      <table class="datatab">
+        <thead><tr><th>N</th><th>Κλασικά C<sub>cl</sub></th><th>Grover C<sub>qu</sub> ≈√N</th></tr></thead>
+        <tbody id="groverComplexTable"></tbody>
+      </table>
+      <div class="formula" style="margin-top:12px;">|ψ⟩ = α|w⟩ + β|s′⟩, &nbsp; α<sub>k</sub>=sin((2k+1)θ), β<sub>k</sub>=cos((2k+1)θ)</div>
+      <div class="callout q">
+        <b>Ερώτηση:</b> Καθώς αλλάζεις το βήμα k, το σημείο (α<sub>k</sub>, β<sub>k</sub>) μετακινείται. Μένει πάντα πάνω στην ίδια καμπύλη; Ποια;
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:24px;">
+    <h3>Ο αλγόριθμος βήμα-βήμα (ψευδοκώδικας)</h3>
+    <ol style="color:var(--ink-dim);font-size:14px;line-height:1.95;padding-left:22px;margin:0 0 16px 0;">
+      <li><b style="color:var(--ink);">Αρχικοποίηση.</b> Φέρε το σύστημα σε ομοιόμορφη υπέρθεση όλων των N καταστάσεων: κάθε μία έχει πλάτος 1/√N. Ισοδύναμα, ξεκινάμε με γωνία k=0, άρα φ₀=θ, όπου sinθ = 1/√N.</li>
+      <li><b style="color:var(--ink);">Μαντείο (Oracle).</b> «Σημαδεύει» τη λύση |w⟩ αντιστρέφοντας το πρόσημό της — γεωμετρικά, αυτό είναι ανάκλαση γύρω από το |s′⟩.</li>
+      <li><b style="color:var(--ink);">Διάχυση (Diffusion).</b> Ανακλά την κατάσταση γύρω από τον αρχικό μέσο όρο — γεωμετρικά, δεύτερη ανάκλαση. Οι δύο διαδοχικές ανακλάσεις ισοδυναμούν με μία περιστροφή κατά γωνία 2θ προς το |w⟩.</li>
+      <li><b style="color:var(--ink);">Επανάληψη.</b> Επανέλαβε τα βήματα 2–3 περίπου k<sub>opt</sub> ≈ (π/4)√N φορές — όσες χρειάζονται ώστε η συνολική γωνία (2k+1)θ να πλησιάσει τις 90°.</li>
+      <li><b style="color:var(--ink);">Μέτρηση.</b> Μέτρησε το σύστημα. Με πιθανότητα α<sub>k</sub>² ≈ 1 θα «διαβάσεις» τη λύση |w⟩.</li>
+    </ol>
+    <div class="callout q" style="margin-bottom:0;">
+      <b>Γιατί σταματάμε στο k<sub>opt</sub>;</b> Κάθε επανάληψη περιστρέφει κατά 2θ. Αν συνεχίσουμε πέρα από τις 90°, η κατάσταση «προσπερνά» τη λύση και η πιθανότητα ξαναπέφτει (δες το «Υπερπεριστροφή!» παραπάνω). Το σωστό πλήθος επαναλήψεων δεν είναι εικασία — προκύπτει από τη γεωμετρία.
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:20px;">
+    <h3>Λυμένο παράδειγμα (όπως στο βιβλίο)</h3>
+    <p style="color:var(--ink-dim);font-size:14px;line-height:1.6;margin-top:0;">
+      <b style="color:var(--ink);">Εκφώνηση:</b> Μια βιβλιοθήκη έχει N=16 βιβλία σε τυχαία σειρά. Θέλουμε να βρούμε ένα συγκεκριμένο βιβλίο. Πόσες επαναλήψεις του Grover χρειάζονται, και ποια είναι η πιθανότητα επιτυχίας σε κάθε βήμα;
+    </p>
+    <div class="grid2">
+      <div>
+        <p style="color:var(--ink-dim);font-size:13.5px;line-height:1.85;">
+          <b style="color:var(--ink);">Λύση.</b><br>
+          1) sinθ = 1/√N = 1/√16 = 1/4 = 0.25 ⇒ θ = arcsin(0.25) ≈ 14.48°<br>
+          2) Βέλτιστο πλήθος επαναλήψεων: k<sub>opt</sub> ≈ (π/4)√16 = (π/4)·4 ≈ 3.14 → στρογγυλοποιούμε σε <b style="color:var(--ink);">k = 3</b> επαναλήψεις.<br>
+          3) Σε κάθε βήμα k, η πιθανότητα επιτυχίας είναι P(k) = sin²((2k+1)θ).<br>
+          4) Συγκρίνουμε: ο κλασικός αλγόριθμος θα χρειαζόταν κατά μέσο όρο N/2 = 8 ελέγχους — ο Grover χρειάζεται μόλις 3 επαναλήψεις.
+        </p>
+      </div>
+      <div>
+        <table class="datatab" id="groverExampleTable">
+          <thead><tr><th>k</th><th>φ=(2k+1)θ</th><th>α_k=sinφ</th><th>P(k)=α_k²</th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <p style="color:var(--ink-dim);font-size:12.5px;margin-top:8px;">Παρατήρησε: στο k=3 η πιθανότητα είναι ήδη πάνω από 95% — πολύ κοντά στη βεβαιότητα, με μόλις 3 βήματα αντί για 8.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:20px;border-color:var(--cyan);">
+    <h3>Μια βαθύτερη ματιά: ποια σύνδεση είναι «γνήσια»;</h3>
+    <p style="color:var(--ink-dim);font-size:14px;line-height:1.7;margin-top:0;">
+      Η σχέση α²+β²=1 (ο κύκλος) είναι <b style="color:var(--ink);">ακριβής φυσικός νόμος</b> — προκύπτει απευθείας από τη γεωμετρία της περιστροφής (κανόνας Born), δεν την «κατασκευάσαμε» εμείς. Όμως μια σχέση όπως C<sub>cl</sub>=C<sub>qu</sub>² είναι, αν το σκεφτούμε προσεκτικά, σχεδόν <b style="color:var(--ink);">ταυτολογία</b>: αφού ορίσαμε C<sub>qu</sub>=√N εξαρχής, το ότι C<sub>cl</sub>=C<sub>qu</sub>² ισχύει «από κατασκευής» — δεν μας λέει κάτι νέο για το πώς λειτουργεί ο αλγόριθμος.
+    </p>
+    <p style="color:var(--ink-dim);font-size:14px;line-height:1.7;">
+      Υπάρχει όμως μια πιο γνήσια σύνδεση, κρυμμένη μέσα στην <b style="color:var(--ink);">ίδια</b> γεωμετρία περιστροφής που μας έδωσε τον κύκλο — ανάμεσα στο μέγεθος του προβλήματος N και στο πραγματικό «κόστος» του αλγορίθμου, το πλήθος βημάτων k<sub>opt</sub>. Ας την ανακαλύψουμε αριθμητικά, όπως κάναμε και με τον κύκλο:
+    </p>
+    <table class="datatab" id="deepConnTable">
+      <thead><tr><th>N</th><th>θ (rad)</th><th>k<sub>opt</sub>≈(π/4)√N</th><th>N / k<sub>opt</sub>²</th><th>θ·√N</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <div class="callout q" style="margin-top:14px;">
+      <b>Παρατήρησε:</b> η στήλη N/k<sub>opt</sub>² σταθεροποιείται γύρω στο 1.6 — δηλαδή <b>N ≈ 1.6·k<sub>opt</sub>²</b>, μια γνήσια <b style="color:var(--parabola);">παραβολική</b> σχέση ανάμεσα στο πλήθος βημάτων και στο μέγεθος του προβλήματος (όχι ορισμός — ανακάλυψη!). Ταυτόχρονα η στήλη θ·√N πλησιάζει το 1 — δηλαδή <b>θ·√N ≈ 1</b>, μια γνήσια <b style="color:var(--hyperbola);">υπερβολική</b> σχέση (γινόμενο σταθερό) ανάμεσα στη γωνία ανά βήμα και στη ρίζα του μεγέθους του προβλήματος.
+    </div>
+    <p style="color:var(--ink-dim);font-size:13px;line-height:1.65;margin-top:12px;margin-bottom:0;">
+      Με λίγα λόγια: όσο μεγαλώνει το N, τόσο μικραίνει η γωνία περιστροφής ανά βήμα (υπερβολική σχέση) — και ακριβώς γι' αυτό χρειάζονται περισσότερα βήματα, με ρυθμό που ακολουθεί παραβολή. Οι τρεις κωνικές δεν είναι τρεις ανεξάρτητες «συμπτώσεις» — προκύπτουν η μία μετά την άλλη από την ίδια γεωμετρική αιτία: την περιστροφή κατά γωνία θ.
+    </p>
+  </div>
+</section>
+<section class="panel" id="s2">
+  <h2 class="h2">Ανακαλύπτοντας τις τρεις κωνικές τομές <span class="tag">3 επίπεδα διαφοροποίησης</span></h2>
+  <p class="lede">Διαλέξτε επίπεδο εργασίας και κωνική τομή. Κάθε κωνική «κρύβεται» μέσα σε μία διαφορετική ιδιότητα του αλγορίθμου του Grover.</p>
+
+  <div class="conic-grid" id="conicPicker">
+    <div class="conic-card selected" data-conic="circle">
+      <h4 style="color:var(--circle);">⃝ Κύκλος</h4>
+      <div class="eps">ε = 0 · κανονικοποίηση α²+β²=1</div>
+    </div>
+    <div class="conic-card" data-conic="parabola">
+      <h4 style="color:var(--parabola);">∪ Παραβολή</h4>
+      <div class="eps">ε = 1 · C<sub>cl</sub> = C<sub>qu</sub>²</div>
+    </div>
+    <div class="conic-card" data-conic="hyperbola">
+      <h4 style="color:var(--hyperbola);">⌒ Υπερβολή</h4>
+      <div class="eps">ε = √2 · S·C<sub>qu</sub> = N</div>
+    </div>
+  </div>
+
+  <div class="level-tabs">
+    <button class="active" data-level="1">Επίπεδο 1 — Αριθμητικό</button>
+    <button data-level="2">Επίπεδο 2 — Αλγεβρικό</button>
+    <button data-level="3">Επίπεδο 3 — Γεωμετρικό</button>
+  </div>
+
+  <!-- LEVEL 1 -->
+  <div class="level-body active" id="level1">
+    <div class="grid2">
+      <div class="card">
+        <h3>Συμπλήρωσε τον πίνακα</h3>
+        <div class="controls">
+          <label class="ctrl-label">N <span class="val" id="L1NVal">100</span>
+            <input type="range" id="L1N" min="4" max="400" value="100" step="1">
+          </label>
+        </div>
+        <table class="datatab" id="L1Table"><thead></thead><tbody></tbody></table>
+      </div>
+      <div class="card">
+        <h3 id="L1Title">Τι παρατηρείς;</h3>
+        <p id="L1Question" style="color:var(--ink-dim);font-size:14px;line-height:1.6;"></p>
+        <details class="answer-reveal"><summary>Δες την εικασία</summary>
+          <div class="answer-body" id="L1Answer"></div>
+        </details>
+      </div>
+    </div>
+  </div>
+
+  <!-- LEVEL 2 -->
+  <div class="level-body" id="level2">
+    <div class="card">
+      <h3 id="L2Title">Απόδειξε το αλγεβρικά</h3>
+      <div id="L2Body" style="color:var(--ink-dim);font-size:14.5px;line-height:1.75;"></div>
+    </div>
+  </div>
+
+  <!-- LEVEL 3 -->
+  <div class="level-body" id="level3">
+    <div class="grid2">
+      <div class="card">
+        <h3 id="L3Title">Γεωμετρική εξερεύνηση</h3>
+        <div class="controls">
+          <label class="ctrl-label">N <span class="val" id="L3NVal">100</span>
+            <input type="range" id="L3N" min="4" max="400" value="100" step="1">
+          </label>
+          <label class="ctrl-label">Βήμα k <span class="val" id="L3KVal">0</span>
+            <input type="range" id="L3K" min="0" max="25" value="0" step="1">
+          </label>
+        </div>
+        <div class="qubit-vis-wrap"><svg id="L3Svg" viewBox="0 0 380 340"></svg></div>
+      </div>
+      <div class="card">
+        <h3>Σύνδεση με την εκκεντρότητα</h3>
+        <div id="L3Info" style="color:var(--ink-dim);font-size:14px;line-height:1.7;"></div>
+        <div class="callout q" id="L3Callout"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= SECTION 3: TANGENTS ================= -->
+<section class="panel" id="s3">
+  <h2 class="h2">Εφαπτόμενες ευθείες <span class="tag">δραστηριότητα ανακάλυψης 3</span></h2>
+  <p class="lede">Σύρε το σημείο πάνω στην καμπύλη και παρατήρησε πώς αλλάζει η εφαπτόμενη ευθεία σε κάθε κωνική τομή. Περιέστρεψε ολόκληρο το σχήμα — η εφαπτόμενη το ακολουθεί, και ο τύπος της ανανεώνεται ώστε να ταιριάζει με αυτό που βλέπεις.</p>
+
+  <div class="conic-grid" id="tangentPicker">
+    <div class="conic-card selected" data-conic="circle">
+      <h4 style="color:var(--circle);">⃝ Κύκλος x²+y²=r²</h4>
+      <div class="eps">εφαπτόμενη: xx₁+yy₁=r²</div>
+      <div class="eps" style="margin-top:4px;color:var(--ink-dim);">Grover: κανονικοποίηση α²+β²=1 (r=1)</div>
+    </div>
+    <div class="conic-card" data-conic="parabola">
+      <h4 style="color:var(--parabola);">∪ Παραβολή y=ax²</h4>
+      <div class="eps">εφαπτόμενη: y=2ax₁x−ax₁²</div>
+      <div class="eps" style="margin-top:4px;color:var(--ink-dim);">Grover: C_cl=C_qu² (a=1)</div>
+    </div>
+    <div class="conic-card" data-conic="hyperbola">
+      <h4 style="color:var(--hyperbola);">⌒ Υπερβολή xy=k</h4>
+      <div class="eps">εφαπτόμενη: y=−(k/x₁²)x+2k/x₁</div>
+      <div class="eps" style="margin-top:4px;color:var(--ink-dim);">Grover: k = N</div>
+    </div>
+  </div>
+
+  <div class="grid2" style="margin-top:20px;">
+    <div class="card">
+      <h3 id="tanTitle">Κύκλος — Εφαπτόμενη</h3>
+      <div class="controls">
+        <label class="ctrl-label">Θέση σημείου t <span class="val" id="tanTVal">0.40</span>
+          <input type="range" id="tanT" min="0" max="100" value="40" step="1">
+        </label>
+        <label class="ctrl-label" id="tanShapeLabel">Ακτίνα r <span class="val" id="tanShapeVal">1.00</span>
+          <input type="range" id="tanShape" min="0" max="100" value="50" step="1">
+        </label>
+        <label class="ctrl-label">Περιστροφή σχήματος <span class="val" id="tanRotVal">0°</span>
+          <input type="range" id="tanRot" min="0" max="360" value="0" step="1">
+        </label>
+      </div>
+      <div class="qubit-vis-wrap"><svg id="tanSvg" viewBox="0 0 380 380"></svg></div>
+      <p style="color:var(--ink-dim);font-size:12.5px;margin-top:8px;">Σύρε το «άνοιγμα» για να δεις πώς αλλάζει το σχήμα — μεγαλώνει/μικραίνει ο κύκλος, «ανοίγει/κλείνει» η παραβολή, «σφίγγουν/χαλαρώνουν» οι κλάδοι της υπερβολής.</p>
+    </div>
+    <div class="card">
+      <h3>Στοιχεία εφαπτόμενης</h3>
+      <div id="tanInfo" style="font-family:var(--mono);font-size:13.5px;color:var(--ink-dim);line-height:2;"></div>
+      <div class="callout" id="tanCallout"></div>
+      <div class="answer-reveal" style="margin-top:14px;"><details><summary style="color:var(--cyan);cursor:pointer;font-size:13px;font-weight:600;">Πώς προκύπτει αλγεβρικά;</summary>
+        <div class="answer-body" id="tanProof" style="margin-top:8px;"></div>
+      </details></div>
+      <div class="btnrow" style="margin-top:16px;">
+        <button class="btn" id="tanGroverLink">⇄ Δες την ίδια κωνική στο Grover</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= SECTION 4: SUMMARY ================= -->
+<section class="panel" id="s4">
+  <h2 class="h2">Σύνοψη: οι τρεις κωνικές του Grover</h2>
+  <p class="lede">Κάθε κωνική τομή του σχολικού βιβλίου αντιστοιχεί σε μία φυσική ιδιότητα του αλγορίθμου αναζήτησης.</p>
+  <div class="conic-grid">
+    <div class="card">
+      <h4 style="color:var(--circle);font-family:var(--serif);font-size:17px;margin:0 0 8px 0;">⃝ Κύκλος, ε = 0</h4>
+      <p style="color:var(--ink-dim);font-size:13.5px;line-height:1.6;">Κανονικοποίηση κβαντικής κατάστασης: α²+β²=1. Το άθροισμα όλων των πιθανοτήτων είναι πάντα 100%.</p>
+    </div>
+    <div class="card">
+      <h4 style="color:var(--parabola);font-family:var(--serif);font-size:17px;margin:0 0 8px 0;">∪ Παραβολή, ε = 1</h4>
+      <p style="color:var(--ink-dim);font-size:13.5px;line-height:1.6;">Τετραγωνική επιτάχυνση: C<sub>cl</sub>=C<sub>qu</sub>². Ο Grover χρειάζεται √N βήματα αντί για N.</p>
+    </div>
+    <div class="card">
+      <h4 style="color:var(--hyperbola);font-family:var(--serif);font-size:17px;margin:0 0 8px 0;">⌒ Υπερβολή, ε = √2</h4>
+      <p style="color:var(--ink-dim);font-size:13.5px;line-height:1.6;">Αντίστροφη σχέση δείκτη επιτάχυνσης: S·C<sub>qu</sub>=N.</p>
+    </div>
+  </div>
+  <div class="callout" style="margin-top:20px;">
+    <b>Γιατί όχι έλλειψη;</b> Καμία ιδιότητα του αλγορίθμου δεν οδηγεί αυστηρά αλγεβρικά σε ελλειπτική εξίσωση — η εξαίρεσή της είναι σκόπιμη και διδακτικά χρήσιμη.
+  </div>
+</section>
+
+</div>
+
+<footer class="foot">Conic Sections through Grover's Algorithm — Reversed Bridge Methodology · Διαδραστικό εργαλείο τάξης</footer>
+
+<script>
+(function(){
+  // ---------- NAV ----------
+  const navBtns = document.querySelectorAll('#stepsNav button');
+  navBtns.forEach(b=>b.addEventListener('click',()=>{
+    navBtns.forEach(x=>x.classList.remove('active'));
+    b.classList.add('active');
+    document.querySelectorAll('section.panel').forEach(p=>p.classList.remove('active'));
+    document.getElementById(b.dataset.target).classList.add('active');
+  }));
+
+  const NS = "http://www.w3.org/2000/svg";
+  function el(tag, attrs){
+    const e = document.createElementNS(NS, tag);
+    for(const k in attrs) e.setAttribute(k, attrs[k]);
+    return e;
+  }
+  function clearSvg(svg){ while(svg.firstChild) svg.removeChild(svg.firstChild); }
+  function addGrid(svg,w,h){ svg.appendChild(el('rect',{x:0,y:0,width:w,height:h,fill:'url(#gridSmall)'})); }
+
+  // ================= SECTION 0: QUBIT =================
+  const qubitTheta = document.getElementById('qubitTheta');
+  const qubitThetaVal = document.getElementById('qubitThetaVal');
+  const qubitSvg = document.getElementById('qubitSvg');
+  const qubitTableBody = document.getElementById('qubitTableBody');
+
+  function drawQubit(thetaDeg){
+    clearSvg(qubitSvg);
+    addGrid(qubitSvg,360,320);
+    const cx=140, cy=170, r=110;
+    const theta = thetaDeg*Math.PI/180;
+    const alpha = Math.sin(theta), beta = Math.cos(theta);
+    // axes
+    qubitSvg.appendChild(el('line',{x1:cx-r-20,y1:cy,x2:cx+r+20,y2:cy,class:'axis'}));
+    qubitSvg.appendChild(el('line',{x1:cx,y1:cy-r-20,x2:cx,y2:cy+r+20,class:'axis'}));
+    qubitSvg.appendChild(el('circle',{cx:cx,cy:cy,r:r,fill:'none',stroke:'#c9c2ad','stroke-width':1.5,'stroke-dasharray':'4 4'}));
+    // arc sweep
+    const arcEnd = {x:cx+r*Math.sin(theta), y:cy-r*Math.cos(theta)};
+    const largeArc = thetaDeg>180?1:0;
+    qubitSvg.appendChild(el('path',{d:`M ${cx} ${cy-r} A ${r} ${r} 0 ${largeArc} 1 ${arcEnd.x} ${arcEnd.y}`,fill:'none',stroke:'var(--amber)','stroke-width':2,opacity:0.5}));
+    // vector
+    qubitSvg.appendChild(el('line',{x1:cx,y1:cy,x2:arcEnd.x,y2:arcEnd.y,stroke:'var(--cyan)','stroke-width':3,'marker-end':'url(#arrowCyan)'}));
+    qubitSvg.appendChild(el('circle',{cx:arcEnd.x,cy:arcEnd.y,r:6,fill:'var(--cyan)'}));
+    // labels
+    const t1=el('text',{x:cx+r+30,y:cy+4,fill:'var(--ink-dim)','font-size':13,'font-family':'var(--mono)'}); t1.textContent='|0⟩'; qubitSvg.appendChild(t1);
+    const t2=el('text',{x:cx-14,y:cy-r-26,fill:'var(--ink-dim)','font-size':13,'font-family':'var(--mono)'}); t2.textContent='|1⟩'; qubitSvg.appendChild(t2);
+    const t3=el('text',{x:arcEnd.x+10,y:arcEnd.y-8,fill:'var(--cyan)','font-size':13,'font-family':'var(--mono)'}); t3.textContent=`(α=${alpha.toFixed(2)}, β=${beta.toFixed(2)})`; qubitSvg.appendChild(t3);
+    const t4=el('text',{x:cx+18,y:cy-18,fill:'var(--amber)','font-size':12,'font-family':'var(--mono)'}); t4.textContent='θ'; qubitSvg.appendChild(t4);
+
+    qubitThetaVal.textContent = thetaDeg+'°';
+    // table: live current row + clickable reference rows
+    qubitTableBody.innerHTML='';
+    const liveTr=document.createElement('tr');
+    liveTr.style.background='rgba(15,138,130,0.10)';
+    liveTr.style.fontWeight='700';
+    liveTr.innerHTML=`<td>${thetaDeg}° (τρέχον)</td><td>${alpha.toFixed(3)}</td><td>${beta.toFixed(3)}</td><td class="hl">${(alpha*alpha+beta*beta).toFixed(4)}</td>`;
+    qubitTableBody.appendChild(liveTr);
+    [0,15,30,45,60,75,90].forEach(d=>{
+      const th=d*Math.PI/180, a=Math.sin(th), b=Math.cos(th);
+      const tr=document.createElement('tr');
+      const sumv=(a*a+b*b).toFixed(4);
+      tr.innerHTML=`<td>${d}°</td><td>${a.toFixed(3)}</td><td>${b.toFixed(3)}</td><td class="hl">${sumv}</td>`;
+      tr.style.cursor='pointer';
+      if(d===thetaDeg){ tr.style.background='rgba(94,227,216,0.08)'; }
+      tr.addEventListener('click', ()=>{ qubitTheta.value=d; drawQubit(d); });
+      qubitTableBody.appendChild(tr);
+    });
+  }
+  qubitTheta.addEventListener('input', ()=>drawQubit(+qubitTheta.value));
+  drawQubit(30);
+
+  // ================= SECTION 1: GROVER =================
+  const groverN = document.getElementById('groverN');
+  const groverK = document.getElementById('groverK');
+  const groverNVal = document.getElementById('groverNVal');
+  const groverKVal = document.getElementById('groverKVal');
+  const groverSvg = document.getElementById('groverSvg');
+  const groverComplexTable = document.getElementById('groverComplexTable');
+  const groverProbSvg = document.getElementById('groverProbSvg');
+  const groverProbVal = document.getElementById('groverProbVal');
+  const groverOvershootNote = document.getElementById('groverOvershootNote');
+  let groverTimer = null;
+
+  function groverTheta(N){ return Math.asin(1/Math.sqrt(N)); }
+
+  function drawGrover(N,k){
+    clearSvg(groverSvg);
+    addGrid(groverSvg,380,340);
+    const cx=150, cy=180, r=120;
+    const theta = groverTheta(N);
+    const maxK = Math.max(1, Math.round(Math.PI/(4*theta)));
+    // allow overshoot: roomy range so students can sail past the optimum and watch P(k) fall again
+    groverK.max = Math.min(60, maxK*3+4);
+    if(+groverK.value>+groverK.max){ groverK.value=groverK.max; k=+groverK.max; }
+    const phi = (2*k+1)*theta;
+    const alpha=Math.sin(phi), beta=Math.cos(phi);
+
+    groverSvg.appendChild(el('line',{x1:cx-r-20,y1:cy,x2:cx+r+30,y2:cy,class:'axis'}));
+    groverSvg.appendChild(el('line',{x1:cx,y1:cy-r-20,x2:cx,y2:cy+r+20,class:'axis'}));
+    groverSvg.appendChild(el('circle',{cx:cx,cy:cy,r:r,fill:'none',stroke:'#c9c2ad','stroke-width':1.5,'stroke-dasharray':'4 4'}));
+
+    // trajectory dots for steps 0..k
+    for(let i=0;i<=k;i++){
+      const p=(2*i+1)*theta;
+      const x=cx+r*Math.sin(p), y=cy-r*Math.cos(p);
+      groverSvg.appendChild(el('circle',{cx:x,cy:y,r:4,fill: i===k?'var(--cyan)':'#b7b09a'}));
+    }
+    const ex=cx+r*Math.sin(phi), ey=cy-r*Math.cos(phi);
+    groverSvg.appendChild(el('line',{x1:cx,y1:cy,x2:ex,y2:ey,stroke:'var(--cyan)','stroke-width':3,'marker-end':'url(#arrowCyan)'}));
+
+    const tw=el('text',{x:cx-30,y:cy-r-26,fill:'var(--green)','font-size':12,'font-family':'var(--mono)'}); tw.textContent='|w⟩ στόχος'; groverSvg.appendChild(tw);
+    const ts=el('text',{x:cx+r+8,y:cy+4,fill:'var(--ink-dim)','font-size':12,'font-family':'var(--mono)'}); ts.textContent="|s′⟩"; groverSvg.appendChild(ts);
+    const tk=el('text',{x:ex+8,y:ey-8,fill:'var(--cyan)','font-size':12,'font-family':'var(--mono)'}); tk.textContent=`k=${k}: (${alpha.toFixed(2)}, ${beta.toFixed(2)})`; groverSvg.appendChild(tk);
+    const tn=el('text',{x:8,y:320,fill:'var(--ink-dim)','font-size':11.5,'font-family':'var(--mono)'}); tn.textContent=`N=${N}  θ=${(theta*180/Math.PI).toFixed(2)}°  α²+β²=${(alpha*alpha+beta*beta).toFixed(4)}`; groverSvg.appendChild(tn);
+
+    groverNVal.textContent=N; groverKVal.textContent=k;
+
+    groverComplexTable.innerHTML='';
+    [4,9,16,25,49,100,400].forEach(n=>{
+      const tr=document.createElement('tr');
+      tr.innerHTML=`<td>${n}</td><td>${n}</td><td>${Math.sqrt(n)}</td>`;
+      groverComplexTable.appendChild(tr);
+    });
+
+    // probability curve P(k) = sin²((2k+1)θ), drawn over the full slider range
+    clearSvg(groverProbSvg);
+    const kMax=+groverK.max;
+    const W=380, H=90, padL=8, padR=8, padT=10, padB=18;
+    const plotW=W-padL-padR, plotH=H-padT-padB;
+    groverProbSvg.appendChild(el('line',{x1:padL,y1:H-padB,x2:W-padR,y2:H-padB,class:'axis'}));
+    groverProbSvg.appendChild(el('line',{x1:padL,y1:H-padB,x2:padL,y2:padT,class:'axis'}));
+    let pd='';
+    for(let kk=0;kk<=kMax;kk+=Math.max(0.25,kMax/200)){
+      const pphi=(2*kk+1)*theta;
+      const pr=Math.sin(pphi)*Math.sin(pphi);
+      const px=padL+(kk/kMax)*plotW, py=H-padB-pr*plotH;
+      pd += (kk===0?'M':'L')+` ${px} ${py}`;
+    }
+    groverProbSvg.appendChild(el('path',{d:pd,fill:'none',stroke:'var(--cyan)','stroke-width':2}));
+    // optimal-k marker (dashed)
+    const optX=padL+(Math.min(maxK,kMax)/kMax)*plotW;
+    groverProbSvg.appendChild(el('line',{x1:optX,y1:padT,x2:optX,y2:H-padB,stroke:'var(--green)','stroke-width':1.3,'stroke-dasharray':'3 3',opacity:0.6}));
+    // current-k marker
+    const curX=padL+(k/kMax)*plotW;
+    const curP=alpha*alpha;
+    const curY=H-padB-curP*plotH;
+    groverProbSvg.appendChild(el('line',{x1:curX,y1:H-padB,x2:curX,y2:curY,stroke:'var(--amber)','stroke-width':1.3,opacity:0.7}));
+    groverProbSvg.appendChild(el('circle',{cx:curX,cy:curY,r:4.5,fill:'var(--amber)'}));
+
+    groverProbVal.textContent=(curP*100).toFixed(1)+'%';
+    if(k<maxK-1){
+      groverOvershootNote.innerHTML=`Βρισκόμαστε <b>πριν</b> το βέλτιστο βήμα (k<sub>opt</sub>≈${maxK}). Η πιθανότητα ακόμη ανεβαίνει.`;
+    } else if(k>=maxK-1 && k<=maxK+1){
+      groverOvershootNote.innerHTML=`Εδώ είναι περίπου το <b>βέλτιστο βήμα</b> k<sub>opt</sub>≈${maxK} — η πιθανότητα είναι (σχεδόν) μέγιστη.`;
+    } else {
+      groverOvershootNote.innerHTML=`<b>Υπερπεριστροφή!</b> Προσπεράσαμε το βέλτιστο k<sub>opt</sub>≈${maxK} και η πιθανότητα επιτυχίας ξαναπέφτει — συνέχισε τα βήματα για να δεις το φαινόμενο να επαναλαμβάνεται.`;
+    }
+  }
+  groverN.addEventListener('input', ()=>{ groverK.value=0; drawGrover(+groverN.value, +groverK.value); });
+  groverK.addEventListener('input', ()=>drawGrover(+groverN.value, +groverK.value));
+  document.getElementById('groverPlay').addEventListener('click', ()=>{
+    clearInterval(groverTimer);
+    let k=0;
+    groverTimer=setInterval(()=>{
+      if(k>+groverK.max){clearInterval(groverTimer);return;}
+      groverK.value=k; drawGrover(+groverN.value,k); k++;
+    },350);
+  });
+  document.getElementById('groverReset').addEventListener('click', ()=>{
+    clearInterval(groverTimer); groverK.value=0; drawGrover(+groverN.value,0);
+  });
+  drawGrover(100,0);
+
+  // worked textbook example: N=16, k=0..5
+  (function(){
+    const tbody=document.querySelector('#groverExampleTable tbody');
+    const N=16, theta=groverTheta(N);
+    let html='';
+    for(let k=0;k<=5;k++){
+      const phi=(2*k+1)*theta;
+      const a=Math.sin(phi);
+      const p=a*a;
+      const isOpt=(k===3);
+      html+=`<tr${isOpt?' style="background:rgba(15,138,130,0.08);font-weight:700;"':''}><td>${k}${isOpt?' ★':''}</td><td>${(phi*180/Math.PI).toFixed(1)}°</td><td>${a.toFixed(3)}</td><td>${(p*100).toFixed(1)}%</td></tr>`;
+    }
+    tbody.innerHTML=html;
+  })();
+
+  // deeper, non-tautological connection: N vs k_opt (parabola), θ vs √N (hyperbola)
+  (function(){
+    const tbody=document.querySelector('#deepConnTable tbody');
+    let html='';
+    [4,16,36,64,100,225,400].forEach(N=>{
+      const theta=groverTheta(N);
+      const kopt=Math.max(1,Math.round(Math.PI/(4*theta)));
+      const ratio=N/(kopt*kopt);
+      const prod=theta*Math.sqrt(N);
+      html+=`<tr><td>${N}</td><td>${theta.toFixed(4)}</td><td>${kopt}</td><td class="hl">${ratio.toFixed(3)}</td><td class="hl">${prod.toFixed(3)}</td></tr>`;
+    });
+    tbody.innerHTML=html;
+  })();
+
+  // ================= SECTION 2: DISCOVER CONICS =================
+  let currentConic='circle';
+  let currentLevel=1;
+
+  document.querySelectorAll('#conicPicker .conic-card').forEach(c=>{
+    c.addEventListener('click',()=>{
+      document.querySelectorAll('#conicPicker .conic-card').forEach(x=>x.classList.remove('selected'));
+      c.classList.add('selected');
+      currentConic=c.dataset.conic;
+      renderLevel1(); renderLevel2(); renderLevel3();
+    });
+  });
+  document.querySelectorAll('.level-tabs button').forEach(b=>{
+    b.addEventListener('click',()=>{
+      document.querySelectorAll('.level-tabs button').forEach(x=>x.classList.remove('active'));
+      b.classList.add('active');
+      document.querySelectorAll('.level-body').forEach(x=>x.classList.remove('active'));
+      document.getElementById('level'+b.dataset.level).classList.add('active');
+    });
+  });
+
+  const L1N=document.getElementById('L1N'), L1NVal=document.getElementById('L1NVal');
+  L1N.addEventListener('input', renderLevel1);
+
+  function renderLevel1(){
+    const N=+L1N.value; L1NVal.textContent=N;
+    const table=document.getElementById('L1Table');
+    const titleEl=document.getElementById('L1Title');
+    const qEl=document.getElementById('L1Question');
+    const aEl=document.getElementById('L1Answer');
+
+    if(currentConic==='circle'){
+      const theta=groverTheta(N);
+      table.querySelector('thead').innerHTML='<tr><th>k</th><th>α_k</th><th>β_k</th><th>α_k²+β_k²</th></tr>';
+      let body='';
+      for(let k=0;k<6;k++){
+        const phi=(2*k+1)*theta, a=Math.sin(phi), b=Math.cos(phi);
+        body+=`<tr><td>${k}</td><td>${a.toFixed(3)}</td><td>${b.toFixed(3)}</td><td class="hl">${(a*a+b*b).toFixed(4)}</td></tr>`;
+      }
+      table.querySelector('tbody').innerHTML=body;
+      titleEl.textContent='Τι παρατηρείς στην τελευταία στήλη;';
+      qEl.textContent='Αλλάζει ποτέ η τιμή της τελευταίας στήλης όσο μεταβάλλεις το N ή το k;';
+      aEl.innerHTML='Εικασία: <b>α_k² + β_k² = 1</b> για κάθε k και κάθε N. Το σημείο (α_k, β_k) βρίσκεται πάντα πάνω σε έναν κύκλο ακτίνας 1.';
+    } else if(currentConic==='parabola'){
+      table.querySelector('thead').innerHTML='<tr><th>N</th><th>C_cl=N</th><th>C_qu=√N</th><th>C_qu²</th></tr>';
+      let body='';
+      [4,9,16,25,49,100].forEach(n=>{
+        body+=`<tr><td>${n}</td><td>${n}</td><td>${Math.sqrt(n).toFixed(2)}</td><td class="hl">${(Math.sqrt(n)*Math.sqrt(n)).toFixed(2)}</td></tr>`;
+      });
+      table.querySelector('tbody').innerHTML=body;
+      titleEl.textContent='Τι σχέση συνδέει τις στήλες C_cl και C_qu²;';
+      qEl.textContent='Συγκρίνετε τη στήλη C_cl με τη στήλη C_qu². Τι παρατηρείτε;';
+      aEl.innerHTML='Εικασία: <b>C_cl = C_qu²</b>, δηλαδή αν x=C_qu και y=C_cl τότε y=x². Αυτή είναι η εξίσωση παραβολής.';
+    } else {
+      table.querySelector('thead').innerHTML='<tr><th>N</th><th>x=√N</th><th>y=S=√N</th><th>x·y</th></tr>';
+      let body='';
+      [4,9,16,25,49,100].forEach(n=>{
+        const s=Math.sqrt(n);
+        body+=`<tr><td>${n}</td><td>${s.toFixed(2)}</td><td>${s.toFixed(2)}</td><td class="hl">${(s*s).toFixed(1)}</td></tr>`;
+      });
+      table.querySelector('tbody').innerHTML=body;
+      titleEl.textContent='Τι παρατηρείς στο γινόμενο x·y;';
+      qEl.textContent='Υπολογίστε το γινόμενο x·y για κάθε γραμμή. Τι σχέση έχει με το N;';
+      aEl.innerHTML='Εικασία: <b>x·y = N</b> = σταθερά για δεδομένο N, δηλαδή <b>xy = k</b>. Αυτή είναι ισόπλευρη υπερβολή.';
+    }
+  }
+
+  function renderLevel2(){
+    const body=document.getElementById('L2Body');
+    const title=document.getElementById('L2Title');
+    if(currentConic==='circle'){
+      title.textContent='Απόδειξη: ο κύκλος';
+      body.innerHTML=`
+        Από τη φυσική του Grover: α_k = sin((2k+1)θ), β_k = cos((2k+1)θ).<br>
+        Θέτουμε φ = (2k+1)θ, οπότε α_k = sin φ και β_k = cos φ.<br><br>
+        Τότε: α_k² + β_k² = sin²φ + cos²φ = 1 (θεμελιώδης τριγωνομετρική ταυτότητα).<br><br>
+        Άρα το σημείο (x,y)=(α_k,β_k) ικανοποιεί την εξίσωση <code class="inline">x² + y² = 1</code> — κύκλος ακτίνας 1, ε = 0.`;
+    } else if(currentConic==='parabola'){
+      title.textContent='Απόδειξη: η παραβολή';
+      body.innerHTML=`
+        Δεδομένα: C_cl = N, C_qu = √N.<br>
+        Θέτουμε x = C_qu = √N και y = C_cl = N.<br><br>
+        Τότε: y = N = (√N)² = x².<br><br>
+        Άρα <code class="inline">y = x²</code> — παραβολή, ε = 1.`;
+    } else {
+      title.textContent='Απόδειξη: η υπερβολή';
+      body.innerHTML=`
+        Δείκτης επιτάχυνσης: S = C_cl/C_qu = N/√N = √N.<br>
+        Θέτουμε x = C_qu = √N και y = S = √N.<br><br>
+        Τότε: x·y = √N · √N = N = σταθερά.<br><br>
+        Άρα <code class="inline">xy = k</code> — ισόπλευρη υπερβολή, ε = √2.`;
+    }
+  }
+
+  const L3N=document.getElementById('L3N'), L3K=document.getElementById('L3K');
+  const L3NVal=document.getElementById('L3NVal'), L3KVal=document.getElementById('L3KVal');
+  L3N.addEventListener('input',renderLevel3);
+  L3K.addEventListener('input',renderLevel3);
+
+  function renderLevel3(){
+    const N=+L3N.value, k=+L3K.value;
+    L3NVal.textContent=N; L3KVal.textContent=k;
+    const svg=document.getElementById('L3Svg');
+    const title=document.getElementById('L3Title');
+    const info=document.getElementById('L3Info');
+    const callout=document.getElementById('L3Callout');
+    clearSvg(svg);
+    addGrid(svg,380,340);
+    const cx=150, cy=180, scale=8;
+
+    if(currentConic==='circle'){
+      title.textContent='Ο κύκλος ζωντανεύει';
+      const r=120;
+      const theta=groverTheta(N);
+      svg.appendChild(el('circle',{cx:cx,cy:cy,r:r,fill:'none',stroke:'var(--circle)','stroke-width':2}));
+      svg.appendChild(el('line',{x1:cx-r-20,y1:cy,x2:cx+r+20,y2:cy,class:'axis'}));
+      svg.appendChild(el('line',{x1:cx,y1:cy-r-20,x2:cx,y2:cy+r+20,class:'axis'}));
+      for(let i=0;i<=Math.min(k,30);i++){
+        const phi=(2*i+1)*theta;
+        const x=cx+r*Math.sin(phi), y=cy-r*Math.cos(phi);
+        svg.appendChild(el('circle',{cx:x,cy:y,r:4,fill:i===k?'var(--cyan)':'#b7b09a'}));
+      }
+      info.innerHTML=`Καθώς το N→∞, η γωνία θ→0 και τα βήματα γίνονται πυκνότερα πάνω στο τόξο. Όλα τα σημεία (α_k,β_k) παραμένουν πάνω στον <b>μοναδιαίο κύκλο</b>, ανεξάρτητα από N.`;
+      callout.innerHTML='<b>Σύνδεση:</b> ε = 0 ⇔ κύκλος ⇔ κανονικοποίηση πιθανότητας.';
+    } else if(currentConic==='parabola'){
+      title.textContent='Η παραβολή ζωντανεύει';
+      const xN=Math.sqrt(N);
+      const maxX=xN*1.3+0.6;
+      const scX=300/maxX;
+      const scY=300/(maxX*maxX);
+      const ox=40, oy=330;
+      svg.appendChild(el('line',{x1:20,y1:oy,x2:360,y2:oy,class:'axis'}));
+      svg.appendChild(el('line',{x1:ox,y1:oy,x2:ox,y2:10,class:'axis'}));
+      let d='';
+      for(let x=0;x<=maxX;x+=maxX/60){
+        const px=ox+x*scX, py=oy-(x*x)*scY;
+        d += (x===0?'M':'L')+` ${px} ${Math.max(10,py)}`;
+      }
+      svg.appendChild(el('path',{d:d,fill:'none',stroke:'var(--parabola)','stroke-width':2.5}));
+      const px=ox+xN*scX, py=Math.max(10,oy-(xN*xN)*scY);
+      svg.appendChild(el('circle',{cx:px,cy:py,r:6,fill:'var(--amber)'}));
+      const lbl=el('text',{x:px+8,y:py-8,fill:'var(--amber)','font-size':12,'font-family':'var(--mono)'});
+      lbl.textContent=`(√${N}, ${N})`; svg.appendChild(lbl);
+      info.innerHTML=`Το σημείο (√N, N) κινείται πάνω στην καμπύλη <b>y = x²</b> καθώς αλλάζει το N. Η απόσταση κατακόρυφα δείχνει το «κβαντικό πλεονέκτημα» ανάμεσα σε C_cl και C_qu.`;
+      callout.innerHTML='<b>Σύνδεση:</b> ε = 1 ⇔ παραβολή ⇔ τετραγωνική επιτάχυνση.';
+    } else {
+      title.textContent='Η υπερβολή ζωντανεύει';
+      const sq=Math.sqrt(N);
+      const maxX=sq*3.2;
+      const minX=sq*0.28;
+      const su=300/maxX;
+      const ox=40, oy=330;
+      svg.appendChild(el('line',{x1:20,y1:oy,x2:360,y2:oy,class:'axis'}));
+      svg.appendChild(el('line',{x1:ox,y1:oy,x2:ox,y2:10,class:'axis'}));
+      let d='';
+      for(let x=minX;x<=maxX;x+=(maxX-minX)/60){
+        const yy=N/x;
+        const px=ox+x*su, py=oy-yy*su;
+        d += (d===''?'M':'L')+` ${px} ${Math.max(10,py)}`;
+      }
+      svg.appendChild(el('path',{d:d,fill:'none',stroke:'var(--hyperbola)','stroke-width':2.5}));
+      const xN=Math.sqrt(N);
+      const px=ox+xN*su, py=Math.max(10,oy-xN*su);
+      svg.appendChild(el('circle',{cx:px,cy:py,r:6,fill:'var(--amber)'}));
+      const lbl=el('text',{x:px+8,y:py-8,fill:'var(--amber)','font-size':12,'font-family':'var(--mono)'});
+      lbl.textContent=`(√${N}, √${N})`; svg.appendChild(lbl);
+      info.innerHTML=`Το σημείο (√N, √N) κινείται πάνω στην ισόπλευρη υπερβολή <b>xy = N</b>. Όσο μεγαλώνει το N, μεγαλώνει και η σταθερά k=N της υπερβολής.`;
+      callout.innerHTML='<b>Σύνδεση:</b> ε = √2 ⇔ υπερβολή ⇔ αντίστροφη σχέση επιτάχυνσης-πολυπλοκότητας.';
+    }
+  }
+
+  renderLevel1(); renderLevel2(); renderLevel3();
+
+  // ================= SECTION 3: TANGENTS =================
+  let tanConic='circle';
+  document.querySelectorAll('#tangentPicker .conic-card').forEach(c=>{
+    c.addEventListener('click',()=>{
+      document.querySelectorAll('#tangentPicker .conic-card').forEach(x=>x.classList.remove('selected'));
+      c.classList.add('selected');
+      tanConic=c.dataset.conic;
+      const titles={circle:'Κύκλος — Εφαπτόμενη',parabola:'Παραβολή — Εφαπτόμενη',hyperbola:'Υπερβολή — Εφαπτόμενη'};
+      document.getElementById('tanTitle').textContent=titles[tanConic];
+      applyShapeDefaults();
+      drawTangent(+tanT.value/100);
+    });
+  });
+  const tanT=document.getElementById('tanT'), tanTVal=document.getElementById('tanTVal');
+  const tanRot=document.getElementById('tanRot'), tanRotVal=document.getElementById('tanRotVal');
+  const tanShape=document.getElementById('tanShape'), tanShapeVal=document.getElementById('tanShapeVal');
+  const tanShapeLabel=document.getElementById('tanShapeLabel');
+  tanT.addEventListener('input', ()=>drawTangent(+tanT.value/100));
+  tanRot.addEventListener('input', ()=>{ tanRotVal.textContent=tanRot.value+'°'; drawTangent(+tanT.value/100); });
+  tanShape.addEventListener('input', ()=>drawTangent(+tanT.value/100));
+
+  // shape-parameter ranges per conic: [min,max,defaultSliderValue,labelText]
+  const shapeRanges = {
+    circle:  {min:0.4, max:2.4, def:25, label:'Ακτίνα r'},
+    parabola: {min:0.3, max:1.5, def:58, label:'Συντελεστής a (y=ax²)'},
+    hyperbola:{min:3,  max:30,  def:26, label:'Σταθερά k (xy=k)'}
+  };
+  function shapeParam(){
+    const r=shapeRanges[tanConic];
+    const v=+tanShape.value/100;
+    return r.min + v*(r.max-r.min);
+  }
+  function applyShapeDefaults(){
+    const r=shapeRanges[tanConic];
+    tanShape.value=r.def;
+    tanShapeLabel.childNodes[0].textContent=r.label+' ';
+  }
+  applyShapeDefaults();
+
+  // rotates a DATA-space point (uniform scale, y-up) the same way the visual <g> rotates pixels,
+  // returning the data-space coordinates the point appears to have after rotation —
+  // this keeps displayed formulas in sync with what's drawn, using only elementary geometry.
+  function rotatePoint(dataX, dataY, deg, originPxX, originPxY, scale){
+    const px = originPxX + dataX*scale;
+    const py = originPxY - dataY*scale;
+    const rad = deg*Math.PI/180;
+    const dx = px-originPxX, dy = py-originPxY;
+    const rpx = originPxX + dx*Math.cos(rad) - dy*Math.sin(rad);
+    const rpy = originPxY + dx*Math.sin(rad) + dy*Math.cos(rad);
+    return { x:(rpx-originPxX)/scale, y:-(rpy-originPxY)/scale };
+  }
+
+  function drawTangent(t){
+    const svg=document.getElementById('tanSvg');
+    clearSvg(svg);
+    addGrid(svg,380,380);
+    const info=document.getElementById('tanInfo');
+    const callout=document.getElementById('tanCallout');
+    const proof=document.getElementById('tanProof');
+    const cx=190, cy=190;
+    const rotDeg=+tanRot.value;
+    const shape=shapeParam();
+    tanShapeVal.textContent=shape.toFixed(2);
+
+    // fixed axes (never rotate — these define the reference frame)
+    svg.appendChild(el('line',{x1:20,y1:cy,x2:360,y2:cy,class:'axis'}));
+    svg.appendChild(el('line',{x1:cx,y1:20,x2:cx,y2:360,class:'axis'}));
+
+    if(tanConic==='circle'){
+      const r=shape;
+      const scale=70;
+      const originX=cx, originY=cy;
+      tanTVal.textContent=(t).toFixed(2);
+      const rpx=scale*r;
+      const angle=t*2*Math.PI;
+      const x1=r*Math.cos(angle), y1=r*Math.sin(angle);
+      const g=el('g',{transform:`rotate(${rotDeg} ${originX} ${originY})`});
+      svg.appendChild(g);
+      const px=originX+x1*scale, py=originY-y1*scale;
+      g.appendChild(el('circle',{cx:originX,cy:originY,r:rpx,fill:'none',stroke:'var(--circle)','stroke-width':2.5}));
+      const ux=x1/r, uy=y1/r;
+      const dx=-uy, dy=ux;
+      const L=220;
+      const ax=px-dx*L, ay=py+dy*L, bx=px+dx*L, by=py-dy*L;
+      g.appendChild(el('line',{x1:ax,y1:ay,x2:bx,y2:by,stroke:'var(--amber)','stroke-width':2,'stroke-dasharray':'6 4'}));
+      g.appendChild(el('line',{x1:originX,y1:originY,x2:px,y2:py,stroke:'var(--amber)','stroke-width':2,'marker-end':'url(#arrowAmber)'}));
+      g.appendChild(el('circle',{cx:px,cy:py,r:6,fill:'var(--cyan)'}));
+
+      const rot=rotatePoint(x1,y1,rotDeg,originX,originY,scale);
+      let extra='';
+      if(Math.abs(rotDeg)>0.4){
+        extra=`<br><br>μετά την περιστροφή ${rotDeg}°, ως προς τους σταθερούς άξονες:<br>(x₁′,y₁′) = (${rot.x.toFixed(2)}, ${rot.y.toFixed(2)})<br>εφαπτόμενη: ${rot.x.toFixed(2)}x + ${rot.y.toFixed(2)}y = ${(r*r).toFixed(2)}`;
+      }
+      info.innerHTML=`σημείο (x₁,y₁) = (${x1.toFixed(2)}, ${y1.toFixed(2)})<br>ακτίνα r = ${r.toFixed(2)}<br>εφαπτόμενη: ${x1.toFixed(2)}x + ${y1.toFixed(2)}y = ${(r*r).toFixed(2)}${extra}`;
+      callout.innerHTML='<b>Παρατήρηση:</b> η εφαπτόμενη είναι πάντα κάθετη στην ακτίνα προς το σημείο επαφής — και ο τύπος ανανεώνεται σωστά όταν περιστρέφεις ή μεγαλώνεις/μικραίνεις το σχήμα.';
+      proof.innerHTML='Η ακτίνα προς το σημείο επαφής (x₁,y₁) έχει κλίση y₁/x₁. Δύο ευθείες είναι κάθετες όταν το γινόμενο των κλίσεών τους ισούται με −1, άρα η εφαπτόμενη έχει κλίση −x₁/y₁ (ιδιότητα καθέτων ευθειών, όχι παράγωγος). Η ευθεία με αυτή την κλίση που περνά από το (x₁,y₁) δίνει, μετά τις πράξεις, xx₁+yy₁=r². Όταν περιστρέφουμε το σχήμα, το σημείο επαφής αλλάζει θέση ως προς τους σταθερούς άξονες — υπολογίζουμε το νέο (x₁′,y₁′) και ξαναγράφουμε τον ίδιο τύπο με τις νέες συντεταγμένες· ο κύκλος έχει την ίδια ακτίνα, άρα η εξίσωσή του (ως προς τα νέα συντεταγμένα) έχει την ίδια μορφή.';
+    } else if(tanConic==='parabola'){
+      const a=shape;
+      const scale=12.5;
+      const originX=cx, originY=340;
+      const x1=-3+t*6;
+      tanTVal.textContent=x1.toFixed(2);
+      const g=el('g',{transform:`rotate(${rotDeg} ${originX} ${originY})`});
+      svg.appendChild(g);
+      let d='';
+      for(let x=-4;x<=4;x+=0.15){
+        const yy=a*x*x;
+        const px=originX+x*scale, py=originY-yy*scale;
+        d += (x===-4?'M':'L')+` ${px} ${Math.max(15,py)}`;
+      }
+      g.appendChild(el('path',{d:d,fill:'none',stroke:'var(--parabola)','stroke-width':2.5}));
+      const py1=a*x1*x1;
+      const px=originX+x1*scale, py=originY-py1*scale;
+      const slope=2*a*x1;
+      const xA=x1-2, yA=py1-2*slope, xB=x1+2, yB=py1+2*slope;
+      const ascr=originX+xA*scale, ascy=originY-yA*scale, bscr=originX+xB*scale, bscy=originY-yB*scale;
+      g.appendChild(el('line',{x1:ascr,y1:ascy,x2:bscr,y2:bscy,stroke:'var(--amber)','stroke-width':2,'stroke-dasharray':'6 4'}));
+      g.appendChild(el('line',{x1:originX,y1:originY,x2:px,y2:Math.max(15,py),stroke:'var(--amber)','stroke-width':1.5,'marker-end':'url(#arrowAmber)',opacity:0.55}));
+      g.appendChild(el('circle',{cx:px,cy:Math.max(15,py),r:6,fill:'var(--cyan)'}));
+
+      let extra='';
+      if(Math.abs(rotDeg)>0.4){
+        const R1=rotatePoint(x1,py1,rotDeg,originX,originY,scale);
+        const RA=rotatePoint(xA,yA,rotDeg,originX,originY,scale);
+        const RB=rotatePoint(xB,yB,rotDeg,originX,originY,scale);
+        const mRot=(RB.y-RA.y)/(RB.x-RA.x);
+        const bRot=R1.y-mRot*R1.x;
+        extra=`<br><br>μετά την περιστροφή ${rotDeg}°, ως προς τους σταθερούς άξονες:<br>σημείο επαφής ≈ (${R1.x.toFixed(2)}, ${R1.y.toFixed(2)})<br>εφαπτόμενη: y = ${mRot.toFixed(2)}x ${bRot>=0?'+':'−'} ${Math.abs(bRot).toFixed(2)}<br><span style="font-size:12px;">(κλίση υπολογισμένη από δύο σημεία της ευθείας — Δy/Δx, χωρίς παράγωγο)</span>`;
+      }
+      info.innerHTML=`σημείο (x₁,y₁) = (${x1.toFixed(2)}, ${py1.toFixed(2)})<br>a = ${a.toFixed(2)}<br>κλίση = 2a·x₁ = ${slope.toFixed(2)}<br>εφαπτόμενη: y = ${slope.toFixed(2)}x − ${(a*x1*x1).toFixed(2)}${extra}`;
+      callout.innerHTML='<b>Παρατήρηση:</b> μεγαλύτερο a «κλείνει» την παραβολή (πιο στενή), μικρότερο a την «ανοίγει». Όταν περιστρέφεις, η νέα κλίση υπολογίζεται από δύο σημεία της ίδιας ευθείας — όχι από νέο τύπο καμπύλης.';
+      proof.innerHTML='Θεωρούμε ευθεία με κλίση m από το σημείο επαφής: y = m(x−x₁) + a x₁². Αντικαθιστούμε στην y=ax²: a x² − m x + (m x₁ − a x₁²) = 0. Για να εφάπτεται η ευθεία, η εξίσωση πρέπει να έχει διπλή ρίζα x=x₁. Από τον τύπο του Vieta, το άθροισμα των ριζών ισούται με m/a· αφού και οι δύο ρίζες είναι x₁, παίρνουμε 2x₁=m/a, άρα <b>m = 2a·x₁</b> (μόνο με άθροισμα ριζών — όχι παράγωγος). Όταν περιστρέφουμε το σχήμα, η εφαπτόμενη παραμένει ευθεία γραμμή· παίρνουμε δύο σημεία της, τα περιστρέφουμε, και ξαναβρίσκουμε την κλίση με τον γνωστό τύπο (y₂−y₁)/(x₂−x₁).';
+    } else {
+      const k=shape;
+      const sq=Math.sqrt(k);
+      const scale=140/(3.6*sq);
+      const originX=cx, originY=cy;
+      const minX=0.35*sq, maxX=3.2*sq;
+      const x1=minX+t*(maxX-minX);
+      tanTVal.textContent=x1.toFixed(2);
+      const g=el('g',{transform:`rotate(${rotDeg} ${originX} ${originY})`});
+      svg.appendChild(g);
+      let d1='', d2='';
+      for(let x=minX*0.7;x<=maxX*1.15;x+=sq*0.04){
+        const yy=k/x;
+        const px=originX+x*scale, py=originY-yy*scale;
+        d1 += (d1===''?'M':'L')+` ${px} ${py}`;
+        const px2=originX-x*scale, py2=originY+yy*scale;
+        d2 += (d2===''?'M':'L')+` ${px2} ${py2}`;
+      }
+      g.appendChild(el('path',{d:d1,fill:'none',stroke:'var(--hyperbola)','stroke-width':2.5}));
+      g.appendChild(el('path',{d:d2,fill:'none',stroke:'var(--hyperbola)','stroke-width':2.5,opacity:0.55}));
+      const y1=k/x1;
+      const px=originX+x1*scale, py=originY-y1*scale;
+      const slope=-k/(x1*x1);
+      const xA=x1-1.4*sq, yA=y1+slope*(-1.4*sq);
+      const xB=x1+1.4*sq, yB=y1+slope*(1.4*sq);
+      const ascr=originX+xA*scale, ascy=originY-yA*scale, bscr=originX+xB*scale, bscy=originY-yB*scale;
+      g.appendChild(el('line',{x1:ascr,y1:ascy,x2:bscr,y2:bscy,stroke:'var(--amber)','stroke-width':2,'stroke-dasharray':'6 4'}));
+      g.appendChild(el('line',{x1:originX,y1:originY,x2:px,y2:py,stroke:'var(--amber)','stroke-width':1.5,'marker-end':'url(#arrowAmber)',opacity:0.55}));
+      g.appendChild(el('circle',{cx:px,cy:py,r:6,fill:'var(--cyan)'}));
+
+      let extra='';
+      if(Math.abs(rotDeg)>0.4){
+        const R1=rotatePoint(x1,y1,rotDeg,originX,originY,scale);
+        const RA=rotatePoint(xA,yA,rotDeg,originX,originY,scale);
+        const RB=rotatePoint(xB,yB,rotDeg,originX,originY,scale);
+        const mRot=(RB.y-RA.y)/(RB.x-RA.x);
+        const bRot=R1.y-mRot*R1.x;
+        extra=`<br><br>μετά την περιστροφή ${rotDeg}°, ως προς τους σταθερούς άξονες:<br>σημείο επαφής ≈ (${R1.x.toFixed(2)}, ${R1.y.toFixed(2)})<br>εφαπτόμενη: y = ${mRot.toFixed(2)}x ${bRot>=0?'+':'−'} ${Math.abs(bRot).toFixed(2)}<br><span style="font-size:12px;">(κλίση υπολογισμένη από δύο σημεία της ευθείας — Δy/Δx, χωρίς παράγωγο)</span>`;
+      }
+      info.innerHTML=`σημείο (x₁,y₁) = (${x1.toFixed(2)}, ${y1.toFixed(2)})<br>k = ${k.toFixed(1)}<br>κλίση = −k/x₁² = ${slope.toFixed(3)}<br>εφαπτόμενη: y = ${slope.toFixed(2)}x + ${(2*k/x1).toFixed(2)}${extra}`;
+      callout.innerHTML='<b>Παρατήρηση:</b> ο δεύτερος κλάδος (αχνός) είναι συμμετρικός ως προς την αρχή των αξόνων. Μεγαλύτερο k «απομακρύνει» τους κλάδους από τους άξονες· μικρότερο k τους «σφίγγει» πιο κοντά.';
+      proof.innerHTML='Θεωρούμε ευθεία με κλίση m από το σημείο επαφής (x₁, k/x₁): y = m(x−x₁) + k/x₁. Αντικαθιστούμε στην xy=k: x·[m(x−x₁)+k/x₁] = k ⇒ m x² + (k/x₁ − m x₁)x − k = 0. Από τον τύπο του Vieta, το γινόμενο των ριζών ισούται με −k/m. Επειδή η ευθεία εφάπτεται, και οι δύο ρίζες ταυτίζονται με x₁, άρα x₁² = −k/m, οπότε <b>m = −k/x₁²</b> (μόνο με γινόμενο ριζών — όχι παράγωγος). Όταν περιστρέφουμε το σχήμα, υπολογίζουμε τη νέα κλίση από δύο σημεία της ίδιας ευθείας, με τον γνωστό τύπο (y₂−y₁)/(x₂−x₁).';
+    }
+  }
+  drawTangent(0.4);
+
+  // cross-tab link: jump from a tangent's conic to the same conic+N in the discovery section
+  document.getElementById('tanGroverLink').addEventListener('click', ()=>{
+    let targetN=100;
+    if(tanConic==='hyperbola') targetN=Math.max(4,Math.min(400,Math.round(shapeParam())));
+    // switch conic picker selection in section 03
+    document.querySelectorAll('#conicPicker .conic-card').forEach(x=>x.classList.remove('selected'));
+    document.querySelector(`#conicPicker .conic-card[data-conic="${tanConic}"]`).classList.add('selected');
+    currentConic=tanConic;
+    // switch to level 3 (geometric) tab
+    document.querySelectorAll('.level-tabs button').forEach(x=>x.classList.remove('active'));
+    document.querySelector('.level-tabs button[data-level="3"]').classList.add('active');
+    document.querySelectorAll('.level-body').forEach(x=>x.classList.remove('active'));
+    document.getElementById('level3').classList.add('active');
+    // set N on both L1 and L3 sliders
+    L1N.value=targetN; L3N.value=targetN;
+    renderLevel1(); renderLevel2(); renderLevel3();
+    // switch section/tab
+    navBtns.forEach(x=>x.classList.remove('active'));
+    document.querySelector('#stepsNav button[data-target="s2"]').classList.add('active');
+    document.querySelectorAll('section.panel').forEach(p=>p.classList.remove('active'));
+    document.getElementById('s2').classList.add('active');
+    window.scrollTo({top:0,behavior:'smooth'});
+  });
+
+})();
+</script>
+</body>
+</html>
